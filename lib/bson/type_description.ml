@@ -9,8 +9,11 @@ module Types (F : Ctypes.TYPE) = struct
 
     let domain = field t "domain" uint32_t
     let code = field t "code" uint32_t
-    let message = field t "message" (array 504 char)
+    (* libbson 2.x declares [char message[BSON_ERROR_BUFFER_SIZE]] (503) and
+       a [reserved] byte after it; test/bson_error.ml checks this length. *)
+    let message = field t "message" (array 503 char)
     let () = seal t
+    let buffer_size = constant "BSON_ERROR_BUFFER_SIZE" int
   end
 
   type t

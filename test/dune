@@ -1,0 +1,17 @@
+; Prints the linked libmongoc and libbson versions, so that CI logs show which
+; major version each job built against.
+
+(executable
+ (name versions)
+ (modules versions)
+ (libraries mongoc bson))
+
+(rule
+ (alias runtest)
+ (action
+  (run %{exe:versions.exe})))
+
+(test
+ (name bson_error)
+ (modules bson_error)
+ (libraries bson ctypes))

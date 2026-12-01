@@ -2,7 +2,7 @@
  (name bson)
  (package mongoc)
  (ctypes
-  (external_library_name libbson-1.0)
+  (external_library_name bson2)
   (build_flags_resolver pkg_config)
   (headers
    (include "bson/bson.h"))

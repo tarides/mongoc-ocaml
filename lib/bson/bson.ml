@@ -22,6 +22,9 @@ module Error = struct
   let message (error : t) =
     Ctypes.getf !@error Types_generated.Error.message
     |> Ctypes.CArray.to_list |> List.to_seq |> String.of_seq
+
+  let buffer_size = Types_generated.Error.buffer_size
+  let message_field = Types_generated.Error.message
 end
 
 module Const = struct

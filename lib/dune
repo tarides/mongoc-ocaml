@@ -2,7 +2,7 @@
  (name mongoc)
  (public_name mongoc)
  (ctypes
-  (external_library_name libmongoc-1.0)
+  (external_library_name mongoc2)
   (build_flags_resolver pkg_config)
   (headers
    (include "mongoc/mongoc.h"))
