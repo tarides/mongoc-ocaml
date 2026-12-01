@@ -12,7 +12,7 @@ jobs:
     strategy:
       matrix:
         os:
-          - ubuntu-latest
+          - ubuntu-26.04
         ocaml-compiler:
           - 5.3.0
 
@@ -21,15 +21,15 @@ jobs:
     steps:
       - name: Install mongosh
         run: |
-          sudo apt-get install -y wget gnupg
-          wget -qO - https://www.mongodb.org/static/pgp/server-6.0.asc | sudo apt-key add -
-          echo "deb [ arch=amd64,arm64 ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/6.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-6.0.list
+          sudo install -d -m 0755 /etc/apt/keyrings
+          curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | sudo tee /etc/apt/keyrings/mongodb-server-8.0.asc >/dev/null
+          echo "deb [ arch=amd64,arm64 signed-by=/etc/apt/keyrings/mongodb-server-8.0.asc ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
           sudo apt-get update
           sudo apt-get install -y mongodb-mongosh
 
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
 
-      - name: Setup OCaml ${{ matrix.ocaml-version }}
+      - name: Setup OCaml ${{ matrix.ocaml-compiler }}
         uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
@@ -37,10 +37,16 @@ jobs:
       - name: Opam dependencies
         run: opam install --deps-only -t .
 
+      - name: Linked library versions
+        run: opam exec -- dune exec test/versions.exe
+
+      - name: Test
+        run: opam exec -- dune runtest
+
       - name: Start MongoDB
         uses: supercharge/mongodb-github-action@1.12.0
         with:
           mongodb-version: "8.0"
 
-      - name: Runtest
+      - name: Server tests
         run: opam exec -- dune build @test-mongo
