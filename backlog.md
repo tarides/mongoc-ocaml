@@ -3,8 +3,8 @@
 Roadmap from proof of concept to a usable libmongoc binding, tracked in
 [issue #3](https://github.com/tarides/mongoc-ocaml/issues/3). One item per
 session, current task first. Items are ordered so that what others depend on
-comes first: the build, then the API shape (errors, ownership) and test
-harness, then BSON, then API coverage, then release.
+comes first: the build, then the API shape (errors, ownership) with the test
+and benchmark harnesses, then BSON, then API coverage, then release.
 
 ## Build against libmongoc 2.x
 
@@ -55,6 +55,29 @@ tests here.
 
 Done when `dune build @test-mongo` runs the new tests in CI.
 
+## Benchmark harness
+
+A baseline before the ownership and BSON work changes performance. The
+ownership item must choose between a borrowed-document type and copying
+cursor documents, and finalisers add GC cost; item "Native BSON construction"
+exists because every document goes through JSON at the boundary. Both need
+numbers from the current code to compare against.
+
+Measure:
+
+- BSON from and to JSON (no server needed).
+- `find` with cursor iteration over N documents.
+- `insert_one` called N times against `insert_many`.
+- The same operations written directly in C against libmongoc, so the
+  difference is the binding's own cost.
+
+Reuse the `test-mongo` alias and CI's MongoDB service. Timings on shared CI
+runners are unreliable: CI only builds the benchmarks and runs each briefly so
+they do not rot; real numbers are run and recorded locally.
+
+Done when the suite runs locally, CI builds and smoke-runs it, and the first
+numbers are recorded.
+
 ## AddressSanitizer run
 
 Add a CI job (or a dune alias) that runs the tests with AddressSanitizer
@@ -91,7 +114,8 @@ ASan job pass, and the README describes the ownership model.
 printed at the boundary and loses type information. Bind `bson_new`,
 `bson_append_*` and `bson_iter_*`.
 
-Done when a document can be built and read without JSON, with tests.
+Done when a document can be built and read without JSON, with tests, and the
+benchmarks show the gain over the JSON path.
 
 ## OCaml view of BSON values
 
@@ -105,8 +129,9 @@ nested documents and arrays. Two visible consequences:
 - Values can be stored as `Decimal128`; let `omong import` use it for decimal
   columns.
 
-Done when `omong` uses the OCaml view and the cram test output shows
-`28902.48`.
+Done when `omong` uses the OCaml view, the cram test output shows
+`28902.48`, and the benchmarks measure the cost of converting to and from the
+OCaml type, so the view does not undo the gain of native construction.
 
 ## BSON round-trip and property tests
 
@@ -142,7 +167,8 @@ Bind `mongoc_collection_create_indexes_with_opts`.
 
 ## Bulk operations
 
-Bind `mongoc_bulk_operation_t`.
+Bind `mongoc_bulk_operation_t`, and add a benchmark comparing bulk writes
+with `insert_many`.
 
 ## Release the runtime lock during network calls
 
@@ -150,13 +176,16 @@ No `concurrency` is set on the ctypes stanzas, so dune's default
 (`sequential`) holds the OCaml runtime lock during every blocking call, and
 other threads of the domain stall. Generate the network-touching stubs with
 `(concurrency unlocked)`; this may require splitting `Function_description`
-into blocking and non-blocking groups. Prerequisite for the client pool.
+into blocking and non-blocking groups. Releasing and retaking the lock costs
+something on every call: benchmark it on cheap calls (that cost is what
+justifies the split), and benchmark throughput with several threads.
+Prerequisite for the client pool.
 
 ## Client pool
 
 `mongoc_client_t` is not thread-safe; programs using several domains or
 threads need `mongoc_client_pool_t`. Bind it, with a test using several
-domains.
+domains and a benchmark of throughput as the number of domains grows.
 
 ## Sessions and transactions
 
