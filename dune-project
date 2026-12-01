@@ -25,4 +25,5 @@
     :with-test))
   (ctypes
    (>= 0.23.0))
+  dune-configurator
   (conf-pkg-config :build)))
