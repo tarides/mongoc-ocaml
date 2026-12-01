@@ -8,43 +8,58 @@ and benchmark harnesses, then BSON, then API coverage, then release.
 
 ## Build against libmongoc 2.x
 
+Issue: [#4](https://github.com/tarides/mongoc-ocaml/issues/4)
+
 `lib/dune` and `lib/bson/dune` ask pkg-config for `libmongoc-1.0` and
 `libbson-1.0`; libmongoc 2.x installs `mongoc2.pc` and `bson2.pc`. The package
 does not build on Ubuntu 26.04 (`libmongoc-dev` 2.2.2) nor against Homebrew's
 default `mongo-c-driver` (2.5.10). Every C function bound today still exists in
-the 2.2.2 headers.
+the 2.2.2 headers, but `bson_error_t` changed: `message` is now 503 bytes
+followed by a `reserved` byte, while `lib/bson/type_description.ml` declares
+504. `ubuntu-latest` (26.04) and `macos-latest` now ship 2.x, so every CI
+workflow on `main` fails; the mongosh step also fails on 26.04 (no `apt-key`).
 
 First decision: 2.x only (proposed) or 1.x and 2.x through a
-dune-configurator probe. Then update both dune stanzas, the opam depexts in
-`mongoc.opam.template`, and the CI jobs (check which runner images provide
-libmongoc 2.x; `ubuntu-latest` may still ship 1.x).
+dune-configurator probe. Then update both dune stanzas, the `bson_error_t`
+declaration, the opam depexts in `mongoc.opam.template`, and the CI jobs.
 
 Done when `dune build @all` and `dune build @test-mongo` pass locally against
 2.2.2 and CI is green on Linux and macOS.
 
 ## Fix the opam build commands
 
+Issue: [#5](https://github.com/tarides/mongoc-ocaml/issues/5)
+
 `mongoc.opam.template` starts `build:` with `[ "pkgconfig" "libmongoc" ]`.
 There is no `pkgconfig` executable and `libmongoc` is not a pkg-config module,
 so `opam install mongoc` fails on it. `conf-pkg-config` and dune's pkg-config
 resolver already cover the need: remove the step. CI only runs
 `opam install --deps-only` then `dune build`, so add a job running
-`opam install .` to exercise the real build commands.
+`opam install .` to exercise the real build commands. opam-repository's CI
+also rejects `depexts` outside a `conf-*` package, so publishing needs a
+`conf-libmongoc` package (removed in d2be269).
 
 Done when `opam install .` succeeds locally and in CI.
 
 ## Uniform error handling for client creation
 
+Issue: [#6](https://github.com/tarides/mongoc-ocaml/issues/6)
+
 `Client.new_` and `Client.new_from_uri` return `option`, while the rest of the
 API returns `result` with a `Bson.Error.t`. `Client.new_from_uri_with_error`
 already returns a `result`: drop `new_` and `new_from_uri`, keep
 `Uri.new_with_error` followed by `Client.new_from_uri_with_error` (possibly
-under a shorter name), and update `omong` and the README.
+under a shorter name). Nothing outside `lib/` calls the `option` variants.
+`Bson.Error.t` itself needs fixing too: `message` returns the 504-byte buffer
+with its NUL padding, and errors are raw pointers compared by address, with no
+printer.
 
 Done when no function of `Mongoc` signals failure with `option`, and the cram
 test passes.
 
 ## Unit test harness against MongoDB
+
+Issue: [#7](https://github.com/tarides/mongoc-ocaml/issues/7)
 
 Only the `omong` cram test exercises the binding. Add a per-module test
 executable (alcotest or plain asserts) run by the `test-mongo` alias, which CI
@@ -56,6 +71,8 @@ tests here.
 Done when `dune build @test-mongo` runs the new tests in CI.
 
 ## Benchmark harness
+
+Issue: [#8](https://github.com/tarides/mongoc-ocaml/issues/8)
 
 A baseline before the ownership and BSON work changes performance. The
 ownership item must choose between a borrowed-document type and copying
@@ -80,6 +97,8 @@ numbers are recorded.
 
 ## AddressSanitizer run
 
+Issue: [#9](https://github.com/tarides/mongoc-ocaml/issues/9)
+
 Add a CI job (or a dune alias) that runs the tests with AddressSanitizer
 enabled for the C stubs (e.g. `-fsanitize=address` in the ctypes build flags,
 or `LD_PRELOAD` of libasan), to catch leaks and use-after-free at the C
@@ -91,6 +110,8 @@ finds are listed as backlog items.
 
 ## Ownership: finalisers or scoped functions
 
+Issue: [#10](https://github.com/tarides/mongoc-ocaml/issues/10)
+
 Clients, collections, cursors, URIs and documents need explicit `destroy`
 calls today, and nothing prevents a double free. Attach finalisers (or provide
 `with_*` scoped functions) with these constraints:
@@ -99,16 +120,20 @@ calls today, and nothing prevents a double free. Attach finalisers (or provide
   hold a reference to its parent, otherwise a finaliser can free a client
   whose collection is still reachable.
 - `Cursor.next` returns a document owned by the cursor and valid only until
-  the next call, yet typed as an ordinary `Bson.t`. Give borrowed documents
-  their own type, or copy them.
+  the next call, yet typed as an ordinary `Bson.t`; every document from one
+  cursor is the same pointer, so collecting them into a list yields N copies
+  of the last one. Give borrowed documents their own type, or copy them.
 - `insert_one`/`insert_many` replies are OCaml-allocated `bson_t` structs
-  (`Ctypes.make`), unlike documents from `bson_new_from_json`: the release
-  path differs.
+  (`Ctypes.make`). Like documents from `bson_new_from_json`, they are released
+  with `bson_destroy`, but the struct itself belongs to the GC and must not be
+  freed.
 
 Done when no public `destroy` is needed for correctness, the tests and the
 ASan job pass, and the README describes the ownership model.
 
 ## Native BSON construction and iteration
+
+Issue: [#11](https://github.com/tarides/mongoc-ocaml/issues/11)
 
 `Bson` only converts to and from JSON strings, so every document is parsed and
 printed at the boundary and loses type information. Bind `bson_new`,
