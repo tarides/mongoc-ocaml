@@ -16,9 +16,9 @@ let message_offset = Ctypes.offsetof Bson.Error.message_field
 let struct_size = Ctypes.sizeof Bson.Error.t
 
 let () =
-  check "declared message length <= BSON_ERROR_BUFFER_SIZE"
-    (declared_length <= Bson.Error.buffer_size)
-    (Printf.sprintf "declared length %d > BSON_ERROR_BUFFER_SIZE %d"
+  check "declared message length = BSON_ERROR_BUFFER_SIZE"
+    (declared_length = Bson.Error.buffer_size)
+    (Printf.sprintf "declared length %d <> BSON_ERROR_BUFFER_SIZE %d"
        declared_length Bson.Error.buffer_size);
   check "declared message field ends before the last byte of bson_error_t"
     (message_offset + declared_length <= struct_size - 1)
@@ -39,19 +39,14 @@ let () =
   match Bson.new_from_json "{" with
   | Ok _ -> check "parsing \"{\" fails" false "Bson.new_from_json \"{\" is Ok"
   | Error e ->
-      let last = last_byte e in
-      check "libbson writes '\\001' in the last byte of bson_error_t"
-        (last = '\001')
-        (Printf.sprintf "byte at offset %d is %C, expected '\\001'"
-           (struct_size - 1) last);
+      (* libbson 2.x stores its private error category (1) in the last byte.
+         Print it as evidence only: its value is not part of libbson's API. *)
+      Printf.printf "info: last byte of bson_error_t is %C\n" (last_byte e);
       let message = Bson.Error.message e in
-      let text =
-        match String.index_opt message '\000' with
-        | Some i -> String.sub message 0 i
-        | None -> message
-      in
-      check "declared message bytes up to the NUL contain no '\\001'"
-        (not (String.contains text '\001'))
-        (Printf.sprintf "message %S contains '\\001'" text)
+      check "message holds no NUL and no category byte"
+        (message <> ""
+        && (not (String.contains message '\000'))
+        && not (String.contains message '\001'))
+        (Printf.sprintf "message is %S" message)
 
 let () = if !failures > 0 then exit 1
