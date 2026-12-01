@@ -91,11 +91,10 @@ Issue: [#6](https://github.com/tarides/mongoc-ocaml/issues/6)
 API returns `result` with a `Bson.Error.t`. `Client.new_from_uri_with_error`
 already returns a `result`: drop `new_` and `new_from_uri`, keep
 `Uri.new_with_error` followed by `Client.new_from_uri_with_error` (possibly
-under a shorter name). `Bson.Error.t` itself needs fixing: `message` returns
-the whole buffer, padding and libbson's `reserved` byte included, and errors
-are raw pointers compared by address, with no printer. `Cursor.next` and the
-`as_*_json` functions also signal failure without a `result` (the latter
-crash on libbson's NULL return).
+under a shorter name). `Bson.Error.t` itself needs fixing: errors are raw
+pointers compared by address, with no printer (#4 already stops `message` at
+the first NUL). `Cursor.next` and the `as_*_json` functions also signal
+failure without a `result` (the latter crash on libbson's NULL return).
 
 Done when no function of `Mongoc` signals failure with `option` or an
 unchecked NULL (`Cursor.next` excepted if its C shape is kept and documented),
