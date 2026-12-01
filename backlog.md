@@ -66,7 +66,14 @@ which CI backs with a MongoDB 8.0 service. Later items add their tests here.
 aborts the next operation. Decided (2026-12-01): spec test files come from a
 pinned git submodule of `mongodb/specifications`, kept out of the release
 tarball and run in a dedicated alias, while MongoDB is asked whether
-third-party drivers may use them like its own drivers do.
+third-party drivers may use them like its own drivers do
+([mongodb/specifications#2017](https://github.com/mongodb/specifications/issues/2017)).
+
+Pending upstream: check #2017 for an answer; if there is none by 2026-12-29,
+open a DRIVERS ticket on jira.mongodb.org linking to it. Once MongoDB answers,
+either vendor the spec files and run their tests under `dune runtest`, or
+record in the README that they stay in the submodule. This follow-up does not
+block the rest of the item.
 
 Done when the server tests run in CI against a server, and the server-free
 tests run in `dune runtest`.
