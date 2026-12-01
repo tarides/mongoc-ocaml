@@ -22,10 +22,10 @@ followed by a `reserved` byte, while `lib/bson/type_description.ml` declares
 Homebrew), so the build and documentation workflows on `main` fail; the test
 workflow fails earlier, because `apt-key` no longer exists on 26.04.
 
-First decision: 2.x only, 1.x and 2.x through a dune-configurator probe, or a
-vendored libmongoc. Then update both dune stanzas, the `bson_error_t`
-declaration, the opam depexts in `mongoc.opam.template`, and the CI jobs
-(including the mongosh installation).
+Decided (2026-12-01): 2.x only. Set `external_library_name` to `mongoc2`
+and `bson2`, fix the `bson_error_t` declaration, and repair the CI jobs
+(including the mongosh installation). Platforms that ship only 1.x fail
+cleanly through the `conf-libmongoc` package of the next item.
 
 Done when `dune build @all` and `dune build @test-mongo` pass locally against
 2.2.2, CI is green on Linux and macOS, and ocaml-ci is green on the platforms
@@ -43,8 +43,9 @@ resolver already cover the need: remove the step. CI only runs
 `opam install --deps-only` then `dune build`, so add a job running
 `opam install .` to exercise the real build commands. opam-repo-ci's lint
 reports an error (`InvalidConfPackage`) for `depexts` outside a `conf-*`
-package; opam-repository has merged packages with that error, so this item
-chooses between a `conf-libmongoc` package and accepting the lint error. The
+package. Decided (2026-12-01): submit a separate `conf-libmongoc` package to
+opam-repository, checking `pkg-config --print-errors --exists mongoc2` and
+carrying the depexts; `mongoc` depends on it and drops its own. The
 `available:` arch clause is broken: `"ocaml" < "5.0.0"` compares two string
 literals and is always false, so every 32-bit platform is excluded.
 
@@ -62,7 +63,10 @@ server (client, database and collection names, find/cursor,
 `count_documents`, `insert_one`, `insert_many`, drop) under the server alias,
 which CI backs with a MongoDB 8.0 service. Later items add their tests here.
 `mongoc_init`/`mongoc_cleanup` run once per process: `init` after `cleanup`
-aborts the next operation.
+aborts the next operation. Decided (2026-12-01): spec test files come from a
+pinned git submodule of `mongodb/specifications`, kept out of the release
+tarball and run in a dedicated alias, while MongoDB is asked whether
+third-party drivers may use them like its own drivers do.
 
 Done when the server tests run in CI against a server, and the server-free
 tests run in `dune runtest`.
@@ -149,6 +153,12 @@ calls today, and nothing prevents a double free. Attach finalisers (or provide
 - `omong` calls `init`/`cleanup` around every command and exits from library
   code on error.
 
+Decided (2026-12-01): an explicit, idempotent `close` on every handle (use
+after close raises); finalisers only enqueue handles on their client's queue,
+drained children first on the client's next use, on close and before
+`cleanup`; `with_*` helpers on top. `Bson.t` becomes OCaml bytes, with a C
+`bson_t` only at call sites, provisionally until the benchmarks confirm it.
+
 Done when no sequence of public calls causes undefined behaviour, the tests
 and the ASan job pass, and the README describes the ownership model.
 
@@ -158,8 +168,9 @@ Issue: [#11](https://github.com/tarides/mongoc-ocaml/issues/11)
 
 `Bson` only converts to and from JSON strings, so every document is parsed and
 printed at the boundary and loses type information. Build and read documents
-natively, through libbson's builder and iterator API, an OCaml codec over the
-BSON bytes, or a mix.
+natively. With `Bson.t` as OCaml bytes (ownership item), this is an OCaml
+codec over the BSON bytes, using libbson where it helps (validation,
+Decimal128 text, ObjectId generation).
 
 Done when a document can be built and read without JSON, with tests, and the
 benchmarks show the gain over the JSON path.
