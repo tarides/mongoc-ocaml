@@ -42,7 +42,7 @@ messages: [
      os-version >= "10"}
 ]
 post-messages: [
-  "conf-libmongoc needs libmongoc 2.x and libbson 2.x (pkg-config modules mongoc2 and bson2). Debian < 14, Ubuntu < 26.04, Fedora < 45, Alpine, Oracle Linux, RHEL-family < 10, MacPorts and NixOS ship only 1.x; openSUSE Leap and OpenBSD ship no libmongoc. Elsewhere, build it from source: https://www.mongodb.com/docs/languages/c/c-driver/current/install-from-source/"
+  "conf-libmongoc needs libmongoc 2.x and libbson 2.x (pkg-config modules mongoc2 and bson2). Debian < 14, Ubuntu < 26.04 (and the derivatives based on them, such as Linux Mint and Pop!_OS), Fedora < 45, Alpine, Oracle Linux, RHEL-family < 10, MacPorts and NixOS ship only 1.x; openSUSE Leap and OpenBSD ship no libmongoc. Otherwise, build it from source (https://www.mongodb.com/docs/languages/c/c-driver/current/install-from-source/); unless its prefix is /usr, export PKG_CONFIG_PATH=<prefix>/lib/pkgconfig (lib64 instead of lib on 64-bit Linux other than the Debian family, Arch and Alpine) and add the same library directory to LD_LIBRARY_PATH (DYLD_LIBRARY_PATH on macOS), before opam install and to run the programs linked against it."
     {failure}
 ]
 # opam-repo-ci platforms whose system package is libmongoc 1.x, or none

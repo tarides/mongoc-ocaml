@@ -48,8 +48,8 @@ available: [
   # libmongoc 2.x only (conf-libmongoc checks for it). Excluded here,
   # because ocaml-ci ignores conf-libmongoc's x-ci-accept-failures: the
   # releases whose repositories will never ship 2.x, and the distributions
-  # that ship no 2.x package today (Alpine, openSUSE Leap, OpenBSD: lift
-  # their clause when they do).
+  # that ship no 2.x package today (Alpine, openSUSE Leap, OpenBSD: when
+  # one does, backlog 'Publish on opam' lists what to change).
   # These releases ship 1.x as their system package
   (os-distribution != "debian" | os-version >= "14")
   & (os-distribution != "ubuntu" | os-version >= "26.04")

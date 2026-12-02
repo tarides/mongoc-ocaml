@@ -16,9 +16,18 @@ libmongoc 1.x or no package at all: Debian 13 and earlier, Ubuntu 25.10 and
 earlier, Fedora 44 and earlier, Alpine, openSUSE Leap, the RHEL family 9 and
 earlier, and OpenBSD (whose ports ship libbson only). It is not available on
 Windows either: MSYS2 ships libmongoc 2.x, but the binding has not been built
-there yet. Elsewhere (Oracle Linux 10, whose EPEL mirror still ships 1.x,
-MacPorts, NixOS), install libmongoc 2.x
+there yet. Debian and Ubuntu derivatives (Linux Mint, Pop!_OS, elementary OS)
+are not excluded: they get their base release's libmongoc, so on one based on
+Debian 13, Ubuntu 25.10 or earlier, `conf-libmongoc` fails and libmongoc 2.x
+must be installed from source. Elsewhere (Oracle Linux 10, whose EPEL mirror
+still ships 1.x, MacPorts, NixOS), install libmongoc 2.x
 [from source](https://www.mongodb.com/docs/languages/c/c-driver/current/install-from-source/).
+That page installs into a `$PREFIX` that pkg-config and the dynamic linker do
+not search: unless it is `/usr`, export `PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig`
+(`lib64` instead of `lib` on 64-bit Linux other than the Debian family, Arch
+and Alpine) and add the same library directory to `LD_LIBRARY_PATH`
+(`DYLD_LIBRARY_PATH` on macOS), before `opam install` and to run the programs
+linked against it.
 
 Installation from a clone: until `conf-libmongoc` is published in
 opam-repository, pin it first.

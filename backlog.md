@@ -222,9 +222,12 @@ Bind `watch` on client, database and collection.
 ## Publish on opam
 
 Update the README (it still says "very limited"). Check Alpine, openSUSE Leap
-and OpenBSD for a libmongoc 2.x package and lift their `available:` clause if
-one exists. Then tag a release and submit to opam-repository. Submit
-`conf-libmongoc` first, on its own, as
+and OpenBSD for a libmongoc 2.x package. For each that has one, turn its
+`available:` clause in `mongoc.opam.template` into a release bound, as for
+Debian, add the depext to `conf-libmongoc/conf-libmongoc.opam`, remove its
+platforms from that file's `x-ci-accept-failures` and `post-messages` hint, and
+update the README's lists. Then tag a release and submit to opam-repository.
+Submit `conf-libmongoc` first, on its own, as
 `packages/conf-libmongoc/conf-libmongoc.1/opam` copied from
 `conf-libmongoc/conf-libmongoc.opam`: `mongoc` depends on it. Once it is
 published, delete `conf-libmongoc/` (opam-repository then holds the file, and
