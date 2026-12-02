@@ -17,17 +17,24 @@
  (license ISC)
  (depends
   ; dune's ctypes rules link their generators natively, so a bytecode-only
-  ; compiler cannot build the binding: OCaml 5 on 32-bit architectures, or
-  ; ocaml-option-bytecode-only (see conflicts)
+  ; compiler cannot build the binding: ocaml-option-bytecode-only (see
+  ; conflicts) and, for ocaml-system, OCaml 5 on an architecture without a
+  ; native backend (the same list as ocaml-base-compiler's)
   (ocaml
    (and
     (>= 4.14.0)
     (or
      (< 5.0.0)
+     (= :arch x86_64)
+     (= :arch arm64)
      (and
-      (<> :arch x86_32)
-      (<> :arch ppc32)
-      (<> :arch arm32)))))
+      (>= 5.1.0)
+      (or
+       (= :arch s390x)
+       (= :arch riscv64)))
+     (and
+      (>= 5.2.0)
+      (= :arch ppc64)))))
   (ocamlformat :with-dev-setup)
   (cmdliner
    (and

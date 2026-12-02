@@ -3,9 +3,9 @@
 Roadmap from proof of concept to a usable libmongoc binding, tracked in
 [issue #3](https://github.com/tarides/mongoc-ocaml/issues/3). One item per
 session, current task first. Items are ordered so that what others depend on
-comes first: the build, then the test and benchmark harnesses, then the API
-shape (errors, AddressSanitizer, ownership), then BSON, then API coverage,
-then release. Each of the first six items has an issue holding its full
+comes first: the test and benchmark harnesses, then the API shape (errors,
+AddressSanitizer, ownership), then BSON, then API coverage, then release, then
+platform support. Each of the first six items has an issue holding its full
 context, options and open questions.
 
 ## Unit test harness against MongoDB
@@ -225,15 +225,17 @@ Update the README (it still says "very limited"), tag a release and submit to
 opam-repository. Submit `conf-libmongoc` first, on its own, as
 `packages/conf-libmongoc/conf-libmongoc.1/opam` copied from
 `conf-libmongoc/conf-libmongoc.opam`: `mongoc` depends on it. Once it is
-published, drop the pin from the README and `conf-libmongoc/*.opam` from the
-workflows' `opam-local-packages`.
+published, delete `conf-libmongoc/` (opam-repository then holds the file, and
+ocaml-ci would otherwise keep pinning the local copy), drop the pin from the
+README and `conf-libmongoc/*.opam` from the workflows' `opam-local-packages`.
 
 ## Windows support
 
-`mongoc`'s `available:` excludes Windows (`os != "win32"`), because nobody
-has built the binding there. MSYS2 ships libmongoc 2.x
-(`mingw-w64-x86_64-mongo-c-driver` 2.5.8), and `conf-libmongoc` already
-carries that depext for `os-distribution = "msys2"`.
+`mongoc`'s `available:` excludes Windows (`os != "win32"` for a native
+opam, `os != "cygwin"` for a Cygwin-built one), because nobody has built the
+binding there. MSYS2 ships libmongoc 2.x (`mingw-w64-x86_64-mongo-c-driver`
+2.5.8), and `conf-libmongoc` already carries that depext for
+`os-distribution = "msys2"`.
 
 Done when a GitHub Actions job builds and tests on Windows through
-setup-ocaml, and `available:` no longer excludes `win32`.
+setup-ocaml, and `available:` no longer excludes `win32` or `cygwin`.

@@ -6,9 +6,10 @@ Requirements: libmongoc and libbson 2.x, found through the pkg-config modules
 `mongoc2` and `bson2`. libmongoc 1.x is not supported. The opam package
 `conf-libmongoc` checks for them and installs the system packages where the
 distribution ships 2.x: Debian 14 and later, Ubuntu 26.04 and later, Fedora 45
-and later, openSUSE Tumbleweed, Arch Linux, FreeBSD, Homebrew, and the RHEL
-family 10 through EPEL 10 (CentOS Stream and Rocky Linux also need the CRB
-repository enabled, RHEL needs EPEL and CRB enabled beforehand).
+and later, openSUSE Tumbleweed, Arch Linux, FreeBSD, Homebrew, and CentOS
+Stream, Rocky Linux, AlmaLinux and RHEL 10 through EPEL 10 (CentOS Stream and
+Rocky Linux also need the CRB repository enabled, RHEL needs EPEL and CRB
+enabled beforehand).
 
 `mongoc` is not available on the releases whose repositories ship only
 libmongoc 1.x or no package at all: Debian 13 and earlier, Ubuntu 25.10 and

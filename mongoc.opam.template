@@ -18,7 +18,9 @@ available: [
   & (os-distribution != "almalinux" | os-version >= "10")
   # OpenBSD ports ship libbson only, not libmongoc
   & os != "openbsd"
-  # untested: MSYS2 ships libmongoc 2.x but nobody has built the binding
+  # untested on Windows (native opam reports win32, a Cygwin-built opam
+  # cygwin): MSYS2 ships libmongoc 2.x but nobody has built the binding
   # there; see backlog 'Windows support'
   & os != "win32"
+  & os != "cygwin"
 ]
