@@ -4,8 +4,7 @@
    Connection strings and URI options: [valid] through [Uri.new_with_error], and
    [auth.db] through [Uri.get_database]. [warning], [hosts], [options] and the
    user name and password are not checked: libmongoc reports warnings through
-   its log handler, and the getters these fields need are not bound. libmongoc
-   writes its warnings to stderr, so they appear in the output.
+   its log handler, and the getters these fields need are not bound.
 
    Credential disclosure: an error message from [Uri.new_with_error] never holds
    the sentinel credential. The messages libmongoc logs while parsing, which the

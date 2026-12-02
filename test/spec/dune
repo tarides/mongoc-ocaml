@@ -9,6 +9,7 @@
 (rule
  (alias test-spec)
  (deps
+  ../pkg_config_version
   (source_tree ../specifications/source/connection-string/tests)
   (source_tree ../specifications/source/uri-options/tests)
   (source_tree ../specifications/source/bson-corpus/tests))
