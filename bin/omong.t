@@ -1,15 +1,16 @@
-  $ mongosh --eval 'use foo; db.dropDatabase()'
-  switched to db foo;
+A database of its own, so that other databases on the server do not show.
 
-  $ ./omong.exe list
-  admin.system.version
-  config.system.sessions
-  local.startup_log
+  $ export DB=omong_cram_$$
 
-  $ ./omong.exe import foo bar bitcoin_2017_to_2023.csv.head
+  $ ./omong.exe list --uri "$MONGOC_TEST_URI" | grep "^$DB\." | sed "s/^$DB/DB/"
+
+  $ ./omong.exe import --uri "$MONGOC_TEST_URI" $DB bar bitcoin_2017_to_2023.csv.head
   Collection bar has 9 documents
 
-  $ ./omong.exe find foo bar | tail +2 | jq "del(._id)"
+  $ ./omong.exe list --uri "$MONGOC_TEST_URI" | grep "^$DB\." | sed "s/^$DB/DB/"
+  DB.bar
+
+  $ ./omong.exe find --uri "$MONGOC_TEST_URI" $DB bar | tail +2 | jq "del(._id)"
   {
     "timestamp": "2023-08-01 13:19:00",
     "open": 28902.479999999999563,
@@ -119,10 +120,9 @@
     "taker_buy_quote_asset_volume": 171339.62757620000048
   }
 
-  $ ./omong.exe drop foo bar
+  $ ./omong.exe drop --uri "$MONGOC_TEST_URI" $DB bar
 
-  $ mongosh list.js
-  admin.system.version
-  config.system.sessions
-  local.startup_log
+  $ mongosh "$MONGOC_TEST_URI" --quiet list.js | grep -c "^$DB\."
+  0
+  [1]
 
