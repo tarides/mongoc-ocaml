@@ -1,37 +1,24 @@
-build: [
-  [ "pkgconfig" "libmongoc" ]
-  [ "dune" "subst" ] {dev}
-  [
-    "dune"
-    "build"
-    "-p"
-    name
-    "-j"
-    jobs
-    "@install"
-    "@runtest" {with-test}
-    "@doc" {with-doc}
-  ]
-]
-depexts: [
-  ["libbson-dev" "libmongoc-dev"] {os-family = "debian" | os-family = "ubuntu"}
-  ["mongo-c-driver-devel"] {os-distribution = "fedora"}
-  ["mongo-c-driver"] {os-distribution = "arch" | os = "freebsd" | os = "macos"}
-  ["mongo-c-driver-dev"] {os-distribution = "alpine"}
-]
 available: [
-  ("ocaml" < "5.0.0" | (arch != "x86_32" & arch != "ppc32" & arch != "arm32"))
-  &
-  (os-family = "debian"
-  | os-family = "ubuntu"
-  | os-distribution = "fedora"
-  | os-distribution = "arch"
-  | os = "freebsd"
-  | os = "macos"
-  | os-distribution = "alpine")
-  # libmongoc 2.x only: these releases ship 1.x as their system package
-  & (os-distribution != "debian" | os-version >= "14")
+  # libmongoc 2.x only (conf-libmongoc checks for it). Releases whose
+  # repositories will never ship 2.x are excluded here, because ocaml-ci
+  # ignores conf-libmongoc's x-ci-accept-failures.
+  # These releases ship 1.x as their system package
+  (os-distribution != "debian" | os-version >= "14")
   & (os-distribution != "ubuntu" | os-version >= "26.04")
   & (os-distribution != "fedora" | os-version >= "45")
   & os-distribution != "alpine"
+  # openSUSE Leap ships no libmongoc package (Tumbleweed ships 2.x)
+  & os-distribution != "opensuse-leap"
+  # EPEL 8 and 9 ship 1.x, EPEL 10 ships 2.x (Oracle Linux 10's own EPEL
+  # mirror, a 10.2 snapshot, still ships 1.x)
+  & (os-distribution != "centos" | os-version >= "10")
+  & (os-distribution != "rhel" | os-version >= "10")
+  & (os-distribution != "ol" | os-version >= "10")
+  & (os-distribution != "rocky" | os-version >= "10")
+  & (os-distribution != "almalinux" | os-version >= "10")
+  # OpenBSD ports ship libbson only, not libmongoc
+  & os != "openbsd"
+  # untested: MSYS2 ships libmongoc 2.x but nobody has built the binding
+  # there; see backlog 'Windows support'
+  & os != "win32"
 ]

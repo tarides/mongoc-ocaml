@@ -16,8 +16,18 @@
   (github tarides/mongoc-ocaml))
  (license ISC)
  (depends
+  ; dune's ctypes rules link their generators natively, so a bytecode-only
+  ; compiler cannot build the binding: OCaml 5 on 32-bit architectures, or
+  ; ocaml-option-bytecode-only (see conflicts)
   (ocaml
-   (>= 4.14.0))
+   (and
+    (>= 4.14.0)
+    (or
+     (< 5.0.0)
+     (and
+      (<> :arch x86_32)
+      (<> :arch ppc32)
+      (<> :arch arm32)))))
   (ocamlformat :with-dev-setup)
   (cmdliner
    (and
@@ -27,4 +37,6 @@
    (>= 0.23.0))
   integers
   dune-configurator
-  (conf-pkg-config :build)))
+  conf-libmongoc
+  (conf-pkg-config :build))
+ (conflicts ocaml-option-bytecode-only))
