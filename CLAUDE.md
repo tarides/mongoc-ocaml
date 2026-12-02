@@ -6,14 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```sh
 opam exec -- dune build @all         # Build everything
-opam exec -- dune runtest            # Server-free tests in test/ (bson_error_t layout, linked versions)
-opam exec -- dune build @test-mongo  # Run cram tests (requires a running MongoDB on localhost:27017; not part of runtest)
+opam exec -- dune runtest            # Server-free tests
+opam exec -- dune build @test-spec   # Spec tests without a server (needs the test/specifications submodule)
+MONGOC_TEST_URI=mongodb://localhost:27017 opam exec -- dune build @test-mongo  # Server tests and the cram test
 opam exec -- dune exec bin/omong.exe # Run the CLI tool
 opam exec -- dune fmt                # Auto-format (ocamlformat 0.27.0)
 ```
 
-Cram tests are in `bin/omong.t` and exercise the `omong` CLI against a live MongoDB instance.
-Server-free tests are in `test/` and run under `dune runtest`.
+Without `MONGOC_TEST_URI`, `@test-mongo` skips the server tests when no server answers at `localhost:27017`, and does not run the cram test `bin/omong.t`, which exercises the `omong` CLI.
 
 The build needs libmongoc and libbson 2.x, found through the pkg-config modules `mongoc2` and `bson2`; 1.x is not supported.
 
@@ -29,7 +29,11 @@ This is an OCaml binding for [libmongoc](https://mongoc.org/) (the MongoDB C cli
 - **`mongoc`** (`lib/`) — Binding of libmongoc. Depends on `bson`. The public API is `Mongoc` (`lib/mongoc.mli`).
 - **`omong`** (`omong/`) — Library implementing CLI commands (list, find, drop, import) on top of `Mongoc`.
 - **`bin/omong.exe`** (`bin/`) — CLI entry point using Cmdliner.
-- **`test/`** — Server-free tests: `bson_error.exe` checks the `bson_error_t` declaration against the libbson headers used at build time, and `versions.exe` prints the linked libmongoc and libbson versions.
+- **`test/`** — Tests, with alcotest:
+  - `unit.ml` (runtest): server-free tests, such as the `bson_error_t` declaration and the linked version; `versions.exe` prints the linked library versions. A test that needs its own `init` state gets its own `test` stanza, and server-free cram tests go in `test/` (they join runtest).
+  - `spec/` (`@test-spec`): connection-string, URI-options, credential-disclosure and BSON corpus tests from the `test/specifications` submodule, with tables of libmongoc's known deviations in `support/spec.ml`.
+  - `server/` (`@test-mongo`): tests against a server, each in a database of its own, and CRUD spec cases.
+  - `support/`: the `mongoc_test` library, which finds the server (`MONGOC_TEST_URI`), names databases, scopes handles, compares JSON, and runs a suite between one `Mongoc.init` and `Mongoc.cleanup`.
 
 ### ctypes binding pattern (applies to both `lib/` and `lib/bson/`)
 
