@@ -7,11 +7,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```sh
 opam exec -- dune build @all         # Build everything
 opam exec -- dune runtest            # Server-free tests
-opam exec -- dune build @test-spec   # Spec tests without a server (needs the test/specifications submodule)
+opam exec -- dune build @test-spec   # Spec tests without a server
 MONGOC_TEST_URI=mongodb://localhost:27017 opam exec -- dune build @test-mongo  # Server tests and the cram test
 opam exec -- dune exec bin/omong.exe # Run the CLI tool
 opam exec -- dune fmt                # Auto-format (ocamlformat 0.27.0)
 ```
+
+`@test-spec` and `@test-mongo` need the `test/specifications` submodule.
 
 Without `MONGOC_TEST_URI`, `@test-mongo` skips the server tests when no server answers at `localhost:27017`, and does not run the cram test `bin/omong.t`, which exercises the `omong` CLI.
 

@@ -8,7 +8,8 @@
    writes its warnings to stderr, so they appear in the output.
 
    Credential disclosure: an error message from [Uri.new_with_error] never holds
-   the sentinel credential.
+   the sentinel credential. The messages libmongoc logs while parsing, which the
+   spec also covers, are not checked: no log handler is bound.
 
    BSON corpus: the relaxed and canonical extended JSON round trips of the valid
    cases, compared as JSON. The checks on BSON bytes wait for native BSON

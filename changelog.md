@@ -13,7 +13,7 @@ checks: invalid JSON, `get_version` against its parts and against
 @test-spec` runs the connection-string, URI-options, credential-disclosure and
 BSON corpus tests from `test/specifications`, a git submodule of
 `mongodb/specifications` pinned at 4597fe9 and left out of releases; tables
-list where libmongoc deviates, with reasons and CDRIVER tickets (41 of 258 URI
+list where libmongoc deviates, with reasons (41 of 258 URI
 cases, 4 corpus cases, and the 20 credential-disclosure cases that leak the
 credential before libmongoc 2.5.9). `dune build @test-mongo` runs the server
 tests (names, `count_documents`, duplicate `_id`, `insert_many` and `find`,

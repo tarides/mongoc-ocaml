@@ -10,4 +10,9 @@
  (runtest_alias false)
  (enabled_if
   (<> %{env:MONGOC_TEST_URI=} ""))
- (deps ./omong.exe query.json bitcoin_2017_to_2023.csv.head list.js))
+ (deps
+  (universe)
+  ./omong.exe
+  query.json
+  bitcoin_2017_to_2023.csv.head
+  list.js))
