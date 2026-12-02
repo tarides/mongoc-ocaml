@@ -25,5 +25,6 @@
     :with-test))
   (ctypes
    (>= 0.23.0))
+  integers
   dune-configurator
   (conf-pkg-config :build)))
