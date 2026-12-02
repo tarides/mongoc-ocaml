@@ -55,6 +55,14 @@
    (and
     (>= 1.3.0)
     :with-test))
+  (alcotest
+   (and
+    (>= 1.7.0)
+    :with-test))
+  (yojson
+   (and
+    (>= 1.6.0)
+    :with-test))
   (ctypes
    (>= 0.23.0))
   integers

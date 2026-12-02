@@ -1,0 +1,14 @@
+; Server tests: dune build @test-mongo. (universe) reruns them on every build,
+; since dune cannot see whether a server is up.
+
+(executable
+ (name server)
+ (libraries mongoc mongoc_test alcotest yojson))
+
+(rule
+ (alias test-mongo)
+ (deps
+  (universe)
+  (source_tree ../specifications/source/crud/tests/unified))
+ (action
+  (run %{exe:server.exe})))
