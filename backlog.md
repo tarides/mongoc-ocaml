@@ -221,8 +221,10 @@ Bind `watch` on client, database and collection.
 
 ## Publish on opam
 
-Update the README (it still says "very limited"), tag a release and submit to
-opam-repository. Submit `conf-libmongoc` first, on its own, as
+Update the README (it still says "very limited"). Check Alpine, openSUSE Leap
+and OpenBSD for a libmongoc 2.x package and lift their `available:` clause if
+one exists. Then tag a release and submit to opam-repository. Submit
+`conf-libmongoc` first, on its own, as
 `packages/conf-libmongoc/conf-libmongoc.1/opam` copied from
 `conf-libmongoc/conf-libmongoc.opam`: `mongoc` depends on it. Once it is
 published, delete `conf-libmongoc/` (opam-repository then holds the file, and
@@ -235,7 +237,9 @@ README and `conf-libmongoc/*.opam` from the workflows' `opam-local-packages`.
 opam, `os != "cygwin"` for a Cygwin-built one), because nobody has built the
 binding there. MSYS2 ships libmongoc 2.x (`mingw-w64-x86_64-mongo-c-driver`
 2.5.8), and `conf-libmongoc` already carries that depext for
-`os-distribution = "msys2"`.
+`os-distribution = "msys2"`. Cygwin ships no libmongoc (no
+`mingw64-x86_64-mongo-c-driver`), and setup-ocaml uses opam's internal Cygwin
+by default, so the job needs `windows-environment: msys2`.
 
 Done when a GitHub Actions job builds and tests on Windows through
 setup-ocaml, and `available:` no longer excludes `win32` or `cygwin`.

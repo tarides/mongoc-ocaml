@@ -13,8 +13,9 @@ to a new conf package, `conf-libmongoc` (`conf-libmongoc/conf-libmongoc.opam`),
 which runs `pkg-config --print-errors --exists mongoc2`, carries depexts
 where a libmongoc 2.x package exists (Debian/Ubuntu, Fedora, openSUSE
 Tumbleweed, CentOS Stream, Rocky Linux, AlmaLinux and RHEL 10 through EPEL 10,
-Arch, FreeBSD, Homebrew, MSYS2), prints a hint when the check fails, and lists
-the opam-repo-ci platforms that ship 1.x or no package in
+Arch, FreeBSD, Homebrew, MSYS2), tells CentOS Stream, Rocky Linux and RHEL 10
+users to enable CRB before it installs them, prints a hint when the check
+fails, and lists the opam-repo-ci platforms that ship 1.x or no package in
 `x-ci-accept-failures`. It is pinned by CI and by the README's install command
 until it is submitted to opam-repository. `available:` lost its OS whitelist
 and its arch clause, which compared two string literals and excluded every
@@ -22,11 +23,12 @@ and its arch clause, which compared two string literals and excluded every
 ship no 2.x package (openSUSE Leap, the RHEL family below 10 and OpenBSD join
 #4's list) and Windows (`win32` and `cygwin`), which is untested. The real
 32-bit limit is a bytecode-only compiler, since dune's ctypes rules link their
-generators natively: `conflicts:` excludes `ocaml-option-bytecode-only`, and
-`depends:` excludes a system OCaml 5 on an architecture without a native
-backend (the list `ocaml-base-compiler` uses: x86_64 and arm64, s390x and
-riscv64 from 5.1, ppc64 from 5.2); OCaml 4.14 on i386 builds and passes the
-server tests. `integers`, used directly, is declared. CI pins `conf-libmongoc`
+generators natively (ocaml/dune#13650): `conflicts:` excludes
+`ocaml-option-bytecode-only`, and `depends:` excludes OCaml on an architecture
+where it has no native backend (4.14: x86_64, arm64, x86_32, arm32, ppc32,
+ppc64, s390x, riscv64; 5.x: the list `ocaml-compiler` uses, x86_64 and arm64,
+s390x and riscv64 from 5.1, ppc64 from 5.2); OCaml 4.14 on i386 builds and
+passes the server tests. `integers`, used directly, is declared. CI pins `conf-libmongoc`
 and runs `opam install . --with-test` on macOS and Ubuntu. ocaml-ci runs the
 same platforms as before and stays green apart from the accepted
 `(lint-opam)`.
