@@ -67,7 +67,7 @@ let contains ~sub s =
 let credential_case ~file test =
   let description = Json.string "description" test in
   let uri = Json.string "uri" test in
-  Spec.excepted (Spec.credential_exceptions ()) ~file ~description @@ fun () ->
+  Spec.excepted Spec.credential_exceptions ~file ~description @@ fun () ->
   match Mongoc.Uri.new_with_error uri with
   | Ok u -> Mongoc.Uri.destroy u
   | Error e ->
@@ -125,7 +125,7 @@ let tables groups =
         [
           case "uri_exceptions" Spec.uri_exceptions;
           case "corpus_exceptions" Spec.corpus_exceptions;
-          case "credential_exceptions" (Spec.credential_exceptions ());
+          case "credential_exceptions" Spec.credential_exceptions;
         ] );
     ]
 

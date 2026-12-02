@@ -60,9 +60,10 @@ let print_skips () =
       Printf.printf "skipped %s: %s: %s\n" file description reason)
     (List.rev !skipped)
 
-(* The cases where libmongoc 2.2.2 and 2.5.10 deviate from the spec files at the
-   pinned commit, with the reasons libmongoc's own runners give at 2.2.2
-   (test-mongoc-connection-uri.c, test-bson-corpus.c). *)
+(* The cases where libmongoc 2.2.2, 2.5.10 or 2.6.0 deviate from the spec files
+   at the pinned commit. The reasons follow libmongoc's own runners at 2.2.2
+   (test-mongoc-connection-uri.c, test-bson-corpus.c) and the CDRIVER
+   tickets. *)
 
 let dotted = "libmongoc rejects database names with a dot"
 
@@ -78,230 +79,239 @@ let cdriver_5580 =
 
 let cdriver_4187 = "libmongoc does not support proxies (CDRIVER-4187)"
 
-let cdriver_6542 =
-  "libmongoc before 2.6.0 does not know srvAllowedHostsSuffix (CDRIVER-6542)"
-
 let cdriver_1879 =
   "libbson cannot make Code with an embedded NUL (CDRIVER-1879)"
 
 let cdriver_3500 = "libbson prints this double differently (CDRIVER-3500)"
 
+let before version =
+  ( Mongoc.get_major_version (),
+    Mongoc.get_minor_version (),
+    Mongoc.get_micro_version () )
+  < version
+
 let uri_exceptions =
-  [
-    {
-      file = "auth-options.json";
-      description = "Valid auth options are parsed correctly (GSSAPI)";
-      reason = cdriver_4128;
-    };
-    {
-      file = "compression-options.json";
-      description = "Non-numeric zlibCompressionLevel causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "compression-options.json";
-      description = "Too low zlibCompressionLevel causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "compression-options.json";
-      description = "Too high zlibCompressionLevel causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "concern-options.json";
-      description = "Non-numeric wTimeoutMS causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "concern-options.json";
-      description = "Too low wTimeoutMS causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "concern-options.json";
-      description = "Invalid journal causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "connection-options.json";
-      description = "Non-numeric connectTimeoutMS causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "connection-options.json";
-      description = "Non-numeric heartbeatFrequencyMS causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "connection-options.json";
-      description = "Too low heartbeatFrequencyMS causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "connection-options.json";
-      description = "Non-numeric localThresholdMS causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "connection-options.json";
-      description = "Invalid retryWrites causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "connection-options.json";
-      description = "Non-numeric serverSelectionTimeoutMS causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "connection-options.json";
-      description = "Non-numeric socketTimeoutMS causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "connection-options.json";
-      description = "Invalid directConnection value";
-      reason = cdriver_3167;
-    };
-    {
-      file = "proxy-options.json";
-      description = "proxyPort without proxyHost";
-      reason = cdriver_4187;
-    };
-    {
-      file = "proxy-options.json";
-      description = "proxyUsername without proxyHost";
-      reason = cdriver_4187;
-    };
-    {
-      file = "proxy-options.json";
-      description = "proxyPassword without proxyHost";
-      reason = cdriver_4187;
-    };
-    {
-      file = "proxy-options.json";
-      description = "all other proxy options without proxyHost";
-      reason = cdriver_4187;
-    };
-    {
-      file = "proxy-options.json";
-      description = "proxyUsername without proxyPassword";
-      reason = cdriver_4187;
-    };
-    {
-      file = "proxy-options.json";
-      description = "proxyPassword without proxyUsername";
-      reason = cdriver_4187;
-    };
-    {
-      file = "proxy-options.json";
-      description = "multiple proxyHost parameters";
-      reason = cdriver_4187;
-    };
-    {
-      file = "proxy-options.json";
-      description = "multiple proxyPort parameters";
-      reason = cdriver_4187;
-    };
-    {
-      file = "proxy-options.json";
-      description = "multiple proxyUsername parameters";
-      reason = cdriver_4187;
-    };
-    {
-      file = "proxy-options.json";
-      description = "multiple proxyPassword parameters";
-      reason = cdriver_4187;
-    };
-    {
-      file = "read-preference-options.json";
-      description = "Invalid readPreferenceTags causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "read-preference-options.json";
-      description = "Non-numeric maxStalenessSeconds causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "sdam-options.json";
-      description = "invalid serverMonitoringMode";
-      reason = cdriver_3167;
-    };
-    {
-      file = "single-threaded-options.json";
-      description = "Invalid serverSelectionTryOnce causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "srv-options.json";
-      description = "SRV URI with negative integer for srvMaxHosts";
-      reason = cdriver_3167;
-    };
-    {
-      file = "srv-options.json";
-      description = "SRV URI with invalid type for srvMaxHosts";
-      reason = cdriver_3167;
-    };
-    {
-      file = "srv-options.json";
-      description = "Non-SRV URI with srvAllowedHostsSuffix";
-      reason = cdriver_6542;
-    };
-    {
-      file = "tls-options.json";
-      description = "Invalid tlsAllowInvalidCertificates causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "tls-options.json";
-      description = "Invalid tlsAllowInvalidHostnames causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "tls-options.json";
-      description = "Invalid tlsInsecure causes a warning";
-      reason = cdriver_3167;
-    };
-    {
-      file = "valid-auth.json";
-      description = "Escaped username (GSSAPI)";
-      reason = cdriver_4128;
-    };
-    {
-      file = "valid-db-with-dotted-name.json";
-      description =
-        "Multiple Unix domain sockets and auth DB resembling a socket \
-         (relative path)";
-      reason = dotted;
-    };
-    {
-      file = "valid-db-with-dotted-name.json";
-      description =
-        "Multiple Unix domain sockets with auth DB resembling a path (relative \
-         path)";
-      reason = dotted;
-    };
-    {
-      file = "valid-db-with-dotted-name.json";
-      description =
-        "Multiple Unix domain sockets and auth DB resembling a socket \
-         (absolute path)";
-      reason = dotted;
-    };
-    {
-      file = "valid-db-with-dotted-name.json";
-      description =
-        "Multiple Unix domain sockets with auth DB resembling a path (absolute \
-         path)";
-      reason = dotted;
-    };
-    {
-      file = "valid-warnings.json";
-      description = "Comma in a key value pair causes a warning";
-      reason = cdriver_5580;
-    };
-  ]
+  (if before (2, 6, 0) then
+     [
+       {
+         file = "srv-options.json";
+         description = "Non-SRV URI with srvAllowedHostsSuffix";
+         reason =
+           "libmongoc before 2.6.0 does not know srvAllowedHostsSuffix \
+            (CDRIVER-6542)";
+       };
+     ]
+   else [])
+  @ [
+      {
+        file = "auth-options.json";
+        description = "Valid auth options are parsed correctly (GSSAPI)";
+        reason = cdriver_4128;
+      };
+      {
+        file = "compression-options.json";
+        description = "Non-numeric zlibCompressionLevel causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "compression-options.json";
+        description = "Too low zlibCompressionLevel causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "compression-options.json";
+        description = "Too high zlibCompressionLevel causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "concern-options.json";
+        description = "Non-numeric wTimeoutMS causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "concern-options.json";
+        description = "Too low wTimeoutMS causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "concern-options.json";
+        description = "Invalid journal causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "connection-options.json";
+        description = "Non-numeric connectTimeoutMS causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "connection-options.json";
+        description = "Non-numeric heartbeatFrequencyMS causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "connection-options.json";
+        description = "Too low heartbeatFrequencyMS causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "connection-options.json";
+        description = "Non-numeric localThresholdMS causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "connection-options.json";
+        description = "Invalid retryWrites causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "connection-options.json";
+        description = "Non-numeric serverSelectionTimeoutMS causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "connection-options.json";
+        description = "Non-numeric socketTimeoutMS causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "connection-options.json";
+        description = "Invalid directConnection value";
+        reason = cdriver_3167;
+      };
+      {
+        file = "proxy-options.json";
+        description = "proxyPort without proxyHost";
+        reason = cdriver_4187;
+      };
+      {
+        file = "proxy-options.json";
+        description = "proxyUsername without proxyHost";
+        reason = cdriver_4187;
+      };
+      {
+        file = "proxy-options.json";
+        description = "proxyPassword without proxyHost";
+        reason = cdriver_4187;
+      };
+      {
+        file = "proxy-options.json";
+        description = "all other proxy options without proxyHost";
+        reason = cdriver_4187;
+      };
+      {
+        file = "proxy-options.json";
+        description = "proxyUsername without proxyPassword";
+        reason = cdriver_4187;
+      };
+      {
+        file = "proxy-options.json";
+        description = "proxyPassword without proxyUsername";
+        reason = cdriver_4187;
+      };
+      {
+        file = "proxy-options.json";
+        description = "multiple proxyHost parameters";
+        reason = cdriver_4187;
+      };
+      {
+        file = "proxy-options.json";
+        description = "multiple proxyPort parameters";
+        reason = cdriver_4187;
+      };
+      {
+        file = "proxy-options.json";
+        description = "multiple proxyUsername parameters";
+        reason = cdriver_4187;
+      };
+      {
+        file = "proxy-options.json";
+        description = "multiple proxyPassword parameters";
+        reason = cdriver_4187;
+      };
+      {
+        file = "read-preference-options.json";
+        description = "Invalid readPreferenceTags causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "read-preference-options.json";
+        description = "Non-numeric maxStalenessSeconds causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "sdam-options.json";
+        description = "invalid serverMonitoringMode";
+        reason = cdriver_3167;
+      };
+      {
+        file = "single-threaded-options.json";
+        description = "Invalid serverSelectionTryOnce causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "srv-options.json";
+        description = "SRV URI with negative integer for srvMaxHosts";
+        reason = cdriver_3167;
+      };
+      {
+        file = "srv-options.json";
+        description = "SRV URI with invalid type for srvMaxHosts";
+        reason = cdriver_3167;
+      };
+      {
+        file = "tls-options.json";
+        description = "Invalid tlsAllowInvalidCertificates causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "tls-options.json";
+        description = "Invalid tlsAllowInvalidHostnames causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "tls-options.json";
+        description = "Invalid tlsInsecure causes a warning";
+        reason = cdriver_3167;
+      };
+      {
+        file = "valid-auth.json";
+        description = "Escaped username (GSSAPI)";
+        reason = cdriver_4128;
+      };
+      {
+        file = "valid-db-with-dotted-name.json";
+        description =
+          "Multiple Unix domain sockets and auth DB resembling a socket \
+           (relative path)";
+        reason = dotted;
+      };
+      {
+        file = "valid-db-with-dotted-name.json";
+        description =
+          "Multiple Unix domain sockets with auth DB resembling a path \
+           (relative path)";
+        reason = dotted;
+      };
+      {
+        file = "valid-db-with-dotted-name.json";
+        description =
+          "Multiple Unix domain sockets and auth DB resembling a socket \
+           (absolute path)";
+        reason = dotted;
+      };
+      {
+        file = "valid-db-with-dotted-name.json";
+        description =
+          "Multiple Unix domain sockets with auth DB resembling a path \
+           (absolute path)";
+        reason = dotted;
+      };
+      {
+        file = "valid-warnings.json";
+        description = "Comma in a key value pair causes a warning";
+        reason = cdriver_5580;
+      };
+    ]
 
 let corpus_exceptions =
   [
@@ -369,13 +379,8 @@ let leaking =
 
 (* These error messages hold the credential before libmongoc 2.5.9
    (CDRIVER-6441). Later versions run them. *)
-let credential_exceptions () =
-  if
-    ( Mongoc.get_major_version (),
-      Mongoc.get_minor_version (),
-      Mongoc.get_micro_version () )
-    < (2, 5, 9)
-  then
+let credential_exceptions =
+  if before (2, 5, 9) then
     List.map
       (fun description ->
         {
