@@ -2,8 +2,10 @@ available: [
   # libmongoc 2.x only (conf-libmongoc checks for it). Excluded here,
   # because ocaml-ci ignores conf-libmongoc's x-ci-accept-failures: the
   # releases whose repositories will never ship 2.x, and the distributions
-  # that ship no 2.x package today (Alpine, openSUSE Leap, OpenBSD: when
-  # one does, backlog 'Publish on opam' lists what to change).
+  # that ship no 2.x package today (Alpine, openSUSE Leap, OpenBSD). When
+  # one does, turn its clause into a release bound and, in
+  # conf-libmongoc, add its depext and remove it from
+  # x-ci-accept-failures and the post-messages hint; update the README.
   # These releases ship 1.x as their system package
   (os-distribution != "debian" | os-version >= "14")
   & (os-distribution != "ubuntu" | os-version >= "26.04")
@@ -23,7 +25,8 @@ available: [
   & os != "openbsd"
   # untested on Windows (native opam reports win32, a Cygwin-built opam
   # cygwin): MSYS2 ships libmongoc 2.x but nobody has built the binding
-  # there; see backlog 'Windows support'
+  # there; see "Windows support" in
+  # https://github.com/tarides/mongoc-ocaml/issues/3
   & os != "win32"
   & os != "cygwin"
 ]

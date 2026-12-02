@@ -28,7 +28,7 @@ depexts: [
      os-version >= "10"}
   # RHEL has no epel-release package: EPEL and CRB must be enabled beforehand
   ["mongo-c-driver-devel"] {os-distribution = "rhel" & os-version >= "10"}
-  ["mongo-c-driver"] {os-distribution = "arch"}
+  ["mongo-c-driver"] {os-family = "arch"}
   ["mongo-c-driver"] {os = "freebsd"}
   ["mongo-c-driver"] {os = "macos" & os-distribution = "homebrew"}
   ["mingw-w64-x86_64-mongo-c-driver"] {os = "win32" & os-distribution = "msys2"}
@@ -42,7 +42,7 @@ messages: [
      os-version >= "10"}
 ]
 post-messages: [
-  "conf-libmongoc needs libmongoc 2.x and libbson 2.x (pkg-config modules mongoc2 and bson2). Debian < 14, Ubuntu < 26.04 (and the derivatives based on them, such as Linux Mint and Pop!_OS), Fedora < 45, Alpine, Oracle Linux, RHEL-family < 10, MacPorts and NixOS ship only 1.x; openSUSE Leap and OpenBSD ship no libmongoc. Otherwise, build it from source (https://www.mongodb.com/docs/languages/c/c-driver/current/install-from-source/); unless its prefix is /usr, export PKG_CONFIG_PATH=<prefix>/lib/pkgconfig (lib64 instead of lib on 64-bit Linux other than the Debian family, Arch and Alpine) and add the same library directory to LD_LIBRARY_PATH (DYLD_LIBRARY_PATH on macOS), before opam install and to run the programs linked against it."
+  "conf-libmongoc needs libmongoc 2.x and libbson 2.x (pkg-config modules mongoc2 and bson2). Debian < 14, Ubuntu < 26.04 (and the derivatives based on them, such as Linux Mint and Pop!_OS), Fedora < 45, Alpine, Oracle Linux, RHEL-family < 10, MacPorts and NixOS ship only 1.x; openSUSE Leap and OpenBSD ship no libmongoc. Otherwise, build it from source (https://www.mongodb.com/docs/languages/c/c-driver/current/install-from-source/); unless its prefix is /usr, add <prefix>/lib/pkgconfig to PKG_CONFIG_PATH (lib64 instead of lib on 64-bit Linux other than the Debian family, Arch and Alpine) and the same library directory to LD_LIBRARY_PATH, before opam install and to run the programs linked against it. On macOS, use Homebrew's mongo-c-driver instead."
     {failure}
 ]
 # opam-repo-ci platforms whose system package is libmongoc 1.x, or none

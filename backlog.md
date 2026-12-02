@@ -231,9 +231,10 @@ Submit `conf-libmongoc` first, on its own, as
 `packages/conf-libmongoc/conf-libmongoc.1/opam` copied from
 `conf-libmongoc/conf-libmongoc.opam`: `mongoc` depends on it. Once it is
 published, delete `conf-libmongoc/` (opam-repository then holds the file, and
-ocaml-ci would otherwise keep pinning the local copy), drop the pin from the
-README, and delete the `opam-local-packages` input from the three workflows
-(what remains, `*.opam`, is setup-ocaml's default).
+ocaml-ci would otherwise keep pinning the local copy), drop the README's two
+pin commands (the `conf-libmongoc` pin from a clone and the `--recursive` pin
+without one), and delete the `opam-local-packages` input from the three
+workflows (what remains, `*.opam`, is setup-ocaml's default).
 
 ## Windows support
 
