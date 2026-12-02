@@ -37,7 +37,7 @@ opam-repository, pin it first.
 opam pin add -n conf-libmongoc.dev ./conf-libmongoc && opam install .
 ```
 
-Without a clone, pin both packages from the repository:
+Without a clone, pin both packages from the repository (opam 2.2 or later):
 
 ```sh
 opam pin add --recursive git+https://github.com/tarides/mongoc-ocaml.git
