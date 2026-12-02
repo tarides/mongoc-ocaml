@@ -11,9 +11,9 @@
 module C = Configurator.V1
 
 let query pc package =
-  match C.Pkg_config.query pc ~package with
-  | Some flags -> flags
-  | None -> C.die "pkg-config module %s not found" package
+  match C.Pkg_config.query_expr_err pc ~package ~expr:package with
+  | Ok flags -> flags
+  | Error err -> C.die "pkg-config %s: %s" package err
 
 let is_lib_flag flag =
   String.length flag > 2 && String.starts_with ~prefix:"-l" flag

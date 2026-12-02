@@ -9,7 +9,7 @@ module Error : sig
 
   val buffer_size : int
   (** [BSON_ERROR_BUFFER_SIZE], the length of [bson_error_t.message] in the
-      linked libbson headers. *)
+      libbson headers used at build time. *)
 
   val message_field : (char Ctypes_static.carray, t_struct) Ctypes_static.field
   (** The [message] field as declared to ctypes. *)

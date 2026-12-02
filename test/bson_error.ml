@@ -1,4 +1,6 @@
-(* Checks the ctypes declaration of [bson_error_t] against the linked libbson.
+(* Checks the ctypes declaration of [bson_error_t] against the libbson headers
+   used at build time.
+
    In libbson 2.x the struct is [domain], [code], [char message[503]] and a
    [uint8_t reserved] byte holding an internal error category. The declared
    [message] field must not cover [reserved]. *)

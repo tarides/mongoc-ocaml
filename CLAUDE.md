@@ -29,7 +29,7 @@ This is an OCaml binding for [libmongoc](https://mongoc.org/) (the MongoDB C cli
 - **`mongoc`** (`lib/`) — Binding of libmongoc. Depends on `bson`. The public API is `Mongoc` (`lib/mongoc.mli`).
 - **`omong`** (`omong/`) — Library implementing CLI commands (list, find, drop, import) on top of `Mongoc`.
 - **`bin/omong.exe`** (`bin/`) — CLI entry point using Cmdliner.
-- **`test/`** — Server-free tests: `bson_error.exe` checks the `bson_error_t` declaration against the linked libbson, and `versions.exe` prints the linked libmongoc and libbson versions.
+- **`test/`** — Server-free tests: `bson_error.exe` checks the `bson_error_t` declaration against the libbson headers used at build time, and `versions.exe` prints the linked libmongoc and libbson versions.
 
 ### ctypes binding pattern (applies to both `lib/` and `lib/bson/`)
 
