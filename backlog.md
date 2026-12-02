@@ -229,7 +229,8 @@ one exists. Then tag a release and submit to opam-repository. Submit
 `conf-libmongoc/conf-libmongoc.opam`: `mongoc` depends on it. Once it is
 published, delete `conf-libmongoc/` (opam-repository then holds the file, and
 ocaml-ci would otherwise keep pinning the local copy), drop the pin from the
-README and `conf-libmongoc/*.opam` from the workflows' `opam-local-packages`.
+README, and delete the `opam-local-packages` input from the three workflows
+(what remains, `*.opam`, is setup-ocaml's default).
 
 ## Windows support
 

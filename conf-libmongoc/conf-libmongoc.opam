@@ -36,7 +36,7 @@ depexts: [
 # Shown before the depexts are installed: without CRB, dnf fails and opam
 # stops before the build, so post-messages would never print
 messages: [
-  "mongo-c-driver-devel needs the CRB repository: enable it first (sudo dnf config-manager --set-enabled crb; on RHEL, subscription-manager repos --enable codeready-builder-for-rhel-10-$(arch)-rpms, and install EPEL)"
+  "mongo-c-driver-devel needs the CRB repository: enable it first (sudo dnf install dnf-plugins-core && sudo dnf config-manager --set-enabled crb; on RHEL, sudo subscription-manager repos --enable codeready-builder-for-rhel-10-$(arch)-rpms, and install EPEL)"
     {(os-distribution = "centos" | os-distribution = "rocky" |
       os-distribution = "rhel") &
      os-version >= "10"}

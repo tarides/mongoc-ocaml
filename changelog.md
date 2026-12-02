@@ -24,14 +24,14 @@ ship no 2.x package (openSUSE Leap, the RHEL family below 10 and OpenBSD join
 #4's list) and Windows (`win32` and `cygwin`), which is untested. The real
 32-bit limit is a bytecode-only compiler, since dune's ctypes rules link their
 generators natively (ocaml/dune#13650): `conflicts:` excludes
-`ocaml-option-bytecode-only`, and `depends:` excludes OCaml on an architecture
-where it has no native backend (4.14: x86_64, arm64, x86_32, arm32, ppc32,
-ppc64, s390x, riscv64; 5.x: the list `ocaml-compiler` uses, x86_64 and arm64,
-s390x and riscv64 from 5.1, ppc64 from 5.2); OCaml 4.14 on i386 builds and
-passes the server tests. `integers`, used directly, is declared. CI pins `conf-libmongoc`
-and runs `opam install . --with-test` on macOS and Ubuntu. ocaml-ci runs the
-same platforms as before and stays green apart from the accepted
-`(lint-opam)`.
+`ocaml-option-bytecode-only`, and `depends:` limits OCaml to the architectures
+where it has a native backend (4.14: x86_64, arm64, x86_32, arm32, ppc32,
+ppc64, s390x, riscv64; 5.x: the list `ocaml-compiler` uses, x86_64 and
+arm64, s390x and riscv64 from 5.1, ppc64 from 5.2); OCaml 4.14 on i386
+builds and passes the server tests. `integers`, used directly, is declared.
+CI pins `conf-libmongoc` and runs `opam install . --with-test` on macOS and
+Ubuntu. ocaml-ci runs the same platforms as before and stays green apart
+from the accepted `(lint-opam)`.
 
 ## 2026-12-01 — Build against libmongoc 2.x
 

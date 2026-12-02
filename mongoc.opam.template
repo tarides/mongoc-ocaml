@@ -11,8 +11,9 @@ available: [
   & os-distribution != "alpine"
   # openSUSE Leap ships no libmongoc package (Tumbleweed ships 2.x)
   & os-distribution != "opensuse-leap"
-  # EPEL 8 and 9 ship 1.x, EPEL 10 ships 2.x (Oracle Linux 10's own EPEL
-  # mirror, a 10.2 snapshot, still ships 1.x)
+  # EPEL 8 and 9 ship 1.x, EPEL 10 ships 2.x. Oracle Linux 10's own EPEL
+  # mirror, a 10.2 snapshot, still ships 1.x, but OL 10 stays available:
+  # ocaml-ci does not run it, and conf-libmongoc fails there with its hint
   & (os-distribution != "centos" | os-version >= "10")
   & (os-distribution != "rhel" | os-version >= "10")
   & (os-distribution != "ol" | os-version >= "10")
