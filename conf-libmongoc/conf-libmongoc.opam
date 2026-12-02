@@ -4,7 +4,7 @@ description: """
 This package can only install if libmongoc 2.x, the MongoDB C driver, and
 libbson 2.x are installed on the system. It checks for the pkg-config module
 mongoc2, which requires bson2."""
-maintainer: "Cuihtlauac ALVARADO"
+maintainer: "Cuihtlauac ALVARADO <cuihtlauac@tarides.com>"
 authors: "MongoDB, Inc."
 homepage: "https://github.com/mongodb/mongo-c-driver"
 bug-reports: "https://github.com/tarides/mongoc-ocaml/issues"
