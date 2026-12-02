@@ -28,12 +28,7 @@ let () =
 
 (* The last byte of the struct, outside the declared field. *)
 let last_byte (e : Bson.Error.t) =
-  let c =
-    Ctypes.(!@(from_voidp char (to_voidp e) +@ (sizeof Bson.Error.t - 1)))
-  in
-  (* [e] owns the memory read above: keep it alive until the read is done. *)
-  ignore (Sys.opaque_identity e);
-  c
+  Ctypes.(!@(from_voidp char (to_voidp e) +@ (sizeof Bson.Error.t - 1)))
 
 let () =
   match Bson.new_from_json "{" with

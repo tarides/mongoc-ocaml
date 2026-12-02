@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build and test commands
 
 ```sh
-opam exec -- dune build @all        # Build everything
-opam exec -- dune runtest  # Server-free tests in test/ (bson_error_t layout, linked versions)
+opam exec -- dune build @all         # Build everything
+opam exec -- dune runtest            # Server-free tests in test/ (bson_error_t layout, linked versions)
 opam exec -- dune build @test-mongo  # Run cram tests (requires a running MongoDB on localhost:27017; not part of runtest)
 opam exec -- dune exec bin/omong.exe # Run the CLI tool
 opam exec -- dune fmt                # Auto-format (ocamlformat 0.27.0)

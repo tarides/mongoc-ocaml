@@ -37,17 +37,18 @@ reports no error other than an accepted `InvalidConfPackage`.
 
 Issue: [#7](https://github.com/tarides/mongoc-ocaml/issues/7)
 
-Only the `omong` cram test exercises the binding. Add per-module tests: those
-that need no server (URI parsing against the connection-string spec tests,
-invalid JSON, BSON corpus round trips) under `dune runtest`, those that need a
-server (client, database and collection names, find/cursor,
-`count_documents`, `insert_one`, `insert_many`, drop) under the server alias,
-which CI backs with a MongoDB 8.0 service. Later items add their tests here.
-`mongoc_init`/`mongoc_cleanup` run once per process: `init` after `cleanup`
-aborts the next operation. Decided (2026-12-01): spec test files come from a
-pinned git submodule of `mongodb/specifications`, kept out of the release
-tarball and run in a dedicated alias, while MongoDB is asked whether
-third-party drivers may use them like its own drivers do
+Only the `omong` cram test and #4's server-free checks in `test/`
+(`bson_error`, `versions`), which this harness absorbs, exercise the binding.
+Add per-module tests: those that need no server (URI parsing against the
+connection-string spec tests, invalid JSON, BSON corpus round trips) under
+`dune runtest`, those that need a server (client, database and collection
+names, find/cursor, `count_documents`, `insert_one`, `insert_many`, drop)
+under the server alias, which CI backs with a MongoDB 8.0 service. Later items
+add their tests here. `mongoc_init`/`mongoc_cleanup` run once per process:
+`init` after `cleanup` aborts the next operation. Decided (2026-12-01): spec
+test files come from a pinned git submodule of `mongodb/specifications`, kept
+out of the release tarball and run in a dedicated alias, while MongoDB is asked
+whether third-party drivers may use them like its own drivers do
 ([mongodb/specifications#2017](https://github.com/mongodb/specifications/issues/2017)).
 
 Pending upstream: check #2017 for an answer; if there is none by 2026-12-29,
