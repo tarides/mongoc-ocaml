@@ -28,6 +28,8 @@ jobs:
           sudo apt-get install -y mongodb-mongosh
 
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Setup OCaml ${{ matrix.ocaml-compiler }}
         uses: ocaml/setup-ocaml@v3
@@ -46,6 +48,9 @@ jobs:
       - name: Test
         run: opam exec -- dune runtest
 
+      - name: Spec tests
+        run: opam exec -- dune build @test-spec
+
       - name: opam install
         run: opam install . --with-test
 
@@ -56,3 +61,5 @@ jobs:
 
       - name: Server tests
         run: opam exec -- dune build @test-mongo
+        env:
+          MONGOC_TEST_URI: mongodb://localhost:27017
