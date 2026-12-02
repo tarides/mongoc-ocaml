@@ -29,4 +29,9 @@ available: [
   | os = "freebsd"
   | os = "macos"
   | os-distribution = "alpine")
+  # libmongoc 2.x only: these releases ship 1.x as their system package
+  & (os-distribution != "debian" | os-version >= "14")
+  & (os-distribution != "ubuntu" | os-version >= "26.04")
+  & (os-distribution != "fedora" | os-version >= "45")
+  & os-distribution != "alpine"
 ]

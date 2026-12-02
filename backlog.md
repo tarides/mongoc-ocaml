@@ -5,32 +5,8 @@ Roadmap from proof of concept to a usable libmongoc binding, tracked in
 session, current task first. Items are ordered so that what others depend on
 comes first: the build, then the test and benchmark harnesses, then the API
 shape (errors, AddressSanitizer, ownership), then BSON, then API coverage,
-then release. Each of the first eight items has an issue holding its full
+then release. Each of the first seven items has an issue holding its full
 context, options and open questions.
-
-## Build against libmongoc 2.x
-
-Issue: [#4](https://github.com/tarides/mongoc-ocaml/issues/4)
-
-`lib/dune` and `lib/bson/dune` ask pkg-config for `libmongoc-1.0` and
-`libbson-1.0`; libmongoc 2.x installs `mongoc2.pc` and `bson2.pc`. The package
-does not build on Ubuntu 26.04 (`libmongoc-dev` 2.2.2) nor against Homebrew's
-default `mongo-c-driver` (2.5.10). Every C function bound today still exists in
-the 2.2.2 headers, but `bson_error_t` changed: `message` is now 503 bytes
-followed by a `reserved` byte, while `lib/bson/type_description.ml` declares
-504. `ubuntu-latest` (26.04) and `macos-latest` now install 2.x (from apt and
-Homebrew), so the build and documentation workflows on `main` fail; the test
-workflow fails earlier, because `apt-key` no longer exists on 26.04.
-
-Decided (2026-12-01): 2.x only. Set `external_library_name` to `mongoc2`
-and `bson2`, fix the `bson_error_t` declaration, and repair the CI jobs
-(including the mongosh installation). Platforms that ship only 1.x fail
-cleanly through the `conf-libmongoc` package of the next item.
-
-Done when `dune build @all` and `dune build @test-mongo` pass locally against
-2.2.2, CI is green on Linux and macOS, and ocaml-ci is green on the platforms
-that ship 2.x, with the 1.x-only platforms either still green or explicitly
-excluded.
 
 ## Fix the opam build commands
 
@@ -38,8 +14,10 @@ Issue: [#5](https://github.com/tarides/mongoc-ocaml/issues/5)
 
 `mongoc.opam.template` starts `build:` with `[ "pkgconfig" "libmongoc" ]`.
 There is no `pkgconfig` executable and `libmongoc` is not a pkg-config module,
-so `opam install mongoc` fails on it. `conf-pkg-config` and dune's pkg-config
-resolver already cover the need: remove the step. CI only runs
+so `opam install mongoc` fails on it. `conf-pkg-config`, dune's pkg-config
+resolver (`lib/bson/dune`) and the dune-configurator script
+`lib/config/discover.ml` (`lib/dune`, since #4) already cover the need: remove
+the step. CI only runs
 `opam install --deps-only` then `dune build`, so add a job running
 `opam install .` to exercise the real build commands. opam-repo-ci's lint
 reports an error (`InvalidConfPackage`) for `depexts` outside a `conf-*`
@@ -48,6 +26,9 @@ opam-repository, checking `pkg-config --print-errors --exists mongoc2` and
 carrying the depexts; `mongoc` depends on it and drops its own. The
 `available:` arch clause is broken: `"ocaml" < "5.0.0"` compares two string
 literals and is always false, so every 32-bit platform is excluded.
+[#4](https://github.com/tarides/mongoc-ocaml/issues/4) added release exclusions
+(Debian < 14, Ubuntu < 26.04, Fedora < 45, Alpine) to `available:`; they may
+move into `conf-libmongoc`.
 
 Done when `opam install .` succeeds locally and in CI, and `opam-ci-check lint`
 reports no error other than an accepted `InvalidConfPackage`.
@@ -56,17 +37,18 @@ reports no error other than an accepted `InvalidConfPackage`.
 
 Issue: [#7](https://github.com/tarides/mongoc-ocaml/issues/7)
 
-Only the `omong` cram test exercises the binding. Add per-module tests: those
-that need no server (URI parsing against the connection-string spec tests,
-invalid JSON, BSON corpus round trips) under `dune runtest`, those that need a
-server (client, database and collection names, find/cursor,
-`count_documents`, `insert_one`, `insert_many`, drop) under the server alias,
-which CI backs with a MongoDB 8.0 service. Later items add their tests here.
-`mongoc_init`/`mongoc_cleanup` run once per process: `init` after `cleanup`
-aborts the next operation. Decided (2026-12-01): spec test files come from a
-pinned git submodule of `mongodb/specifications`, kept out of the release
-tarball and run in a dedicated alias, while MongoDB is asked whether
-third-party drivers may use them like its own drivers do
+Only the `omong` cram test and #4's server-free checks in `test/`
+(`bson_error`, `versions`), which this harness absorbs, exercise the binding.
+Add per-module tests: those that need no server (URI parsing against the
+connection-string spec tests, invalid JSON, BSON corpus round trips) under
+`dune runtest`, those that need a server (client, database and collection
+names, find/cursor, `count_documents`, `insert_one`, `insert_many`, drop)
+under the server alias, which CI backs with a MongoDB 8.0 service. Later items
+add their tests here. `mongoc_init`/`mongoc_cleanup` run once per process:
+`init` after `cleanup` aborts the next operation. Decided (2026-12-01): spec
+test files come from a pinned git submodule of `mongodb/specifications`, kept
+out of the release tarball and run in a dedicated alias, while MongoDB is asked
+whether third-party drivers may use them like its own drivers do
 ([mongodb/specifications#2017](https://github.com/mongodb/specifications/issues/2017)).
 
 Pending upstream: check #2017 for an answer; if there is none by 2026-12-29,
@@ -112,11 +94,10 @@ Issue: [#6](https://github.com/tarides/mongoc-ocaml/issues/6)
 API returns `result` with a `Bson.Error.t`. `Client.new_from_uri_with_error`
 already returns a `result`: drop `new_` and `new_from_uri`, keep
 `Uri.new_with_error` followed by `Client.new_from_uri_with_error` (possibly
-under a shorter name). `Bson.Error.t` itself needs fixing: `message` returns
-the whole buffer, padding and libbson's `reserved` byte included, and errors
-are raw pointers compared by address, with no printer. `Cursor.next` and the
-`as_*_json` functions also signal failure without a `result` (the latter
-crash on libbson's NULL return).
+under a shorter name). `Bson.Error.t` itself needs fixing: errors are raw
+pointers compared by address, with no printer (#4 already stops `message` at
+the first NUL). `Cursor.next` and the `as_*_json` functions also signal
+failure without a `result` (the latter crash on libbson's NULL return).
 
 Done when no function of `Mongoc` signals failure with `option` or an
 unchecked NULL (`Cursor.next` excepted if its C shape is kept and documented),

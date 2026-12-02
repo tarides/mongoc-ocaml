@@ -1,6 +1,7 @@
 name: Deploy documentation to GitHub Pages
 
 on:
+  pull_request:
   push:
     branches:
       - main
@@ -8,27 +9,18 @@ on:
 permissions: read-all
 
 concurrency:
-  group: deploy-odoc
+  group: deploy-odoc-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy-odoc:
-    name: Deploy odoc to GitHub Pages
+  build:
+    name: Build odoc
 
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    permissions:
-      contents: read
-      id-token: write
-      pages: write
-
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     steps:
       - name: Checkout tree
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set-up OCaml
         uses: ocaml/setup-ocaml@v3
@@ -38,17 +30,38 @@ jobs:
       - name: Install dependencies
         run: opam install . --deps-only --with-doc
 
+      - name: Linked library versions
+        run: opam exec -- dune exec test/versions.exe
+
       - name: Build documentation
         run: opam exec -- dune build @doc
 
       - name: Set-up Pages
-        uses: actions/configure-pages@v4
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _build/default/_doc/_html
 
+  deploy:
+    name: Deploy odoc to GitHub Pages
+
+    needs: build
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    permissions:
+      id-token: write
+      pages: write
+
+    runs-on: ubuntu-26.04
+
+    steps:
       - name: Deploy odoc to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

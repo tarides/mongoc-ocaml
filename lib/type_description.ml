@@ -1,15 +1,6 @@
 module Types (F : Ctypes.TYPE) = struct
   open F
 
-  module Error = struct
-    type t
-
-    let t : t Ctypes_static.structure typ =
-      typedef (structure "bson_error_t") "bson_error_t"
-
-    let () = seal t
-  end
-
   module Read_prefs = struct
     type t
 

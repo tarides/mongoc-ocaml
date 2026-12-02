@@ -19,9 +19,18 @@ module Error = struct
   let code (error : t) =
     Ctypes.getf !@error Types_generated.Error.code |> Unsigned.UInt32.to_int
 
+  (* The text stops at the first NUL: on libbson 2.x the bytes after it are not
+     initialised. *)
   let message (error : t) =
-    Ctypes.getf !@error Types_generated.Error.message
-    |> Ctypes.CArray.to_list |> List.to_seq |> String.of_seq
+    let a = Ctypes.getf !@error Types_generated.Error.message in
+    let n = Ctypes.CArray.length a in
+    let rec length i =
+      if i < n && Ctypes.CArray.get a i <> '\000' then length (i + 1) else i
+    in
+    String.init (length 0) (Ctypes.CArray.get a)
+
+  let buffer_size = Types_generated.Error.buffer_size
+  let message_field = Types_generated.Error.message
 end
 
 module Const = struct

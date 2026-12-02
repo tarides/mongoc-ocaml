@@ -1,9 +1,25 @@
+; The flags come from config/discover.ml instead of the pkg_config resolver,
+; which would link libbson a second time (see that file). :standard keeps
+; dune's default C flags for the stubs, which the pkg_config resolver adds too.
+
+(rule
+ (targets c_flags.sexp c_library_flags.sexp)
+ (deps (universe))
+ (action
+  (run config/discover.exe)))
+
 (library
  (name mongoc)
  (public_name mongoc)
  (ctypes
-  (external_library_name libmongoc-1.0)
-  (build_flags_resolver pkg_config)
+  (external_library_name mongoc2)
+  (build_flags_resolver
+   (vendored
+    (c_flags
+     (:standard
+      (:include c_flags.sexp)))
+    (c_library_flags
+     (:include c_library_flags.sexp))))
   (headers
    (include "mongoc/mongoc.h"))
   (type_description

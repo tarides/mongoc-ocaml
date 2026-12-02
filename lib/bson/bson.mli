@@ -6,6 +6,13 @@ module Error : sig
   val domain : t -> int
   val code : t -> int
   val message : t -> string
+
+  val buffer_size : int
+  (** [BSON_ERROR_BUFFER_SIZE], the length of [bson_error_t.message] in the
+      libbson headers used at build time. *)
+
+  val message_field : (char Ctypes_static.carray, t_struct) Ctypes_static.field
+  (** The [message] field as declared to ctypes. *)
 end
 
 type t_struct = Types_generated.t Ctypes_static.structure
