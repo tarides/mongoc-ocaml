@@ -14,8 +14,10 @@ Issue: [#5](https://github.com/tarides/mongoc-ocaml/issues/5)
 
 `mongoc.opam.template` starts `build:` with `[ "pkgconfig" "libmongoc" ]`.
 There is no `pkgconfig` executable and `libmongoc` is not a pkg-config module,
-so `opam install mongoc` fails on it. `conf-pkg-config` and dune's pkg-config
-resolver already cover the need: remove the step. CI only runs
+so `opam install mongoc` fails on it. `conf-pkg-config`, dune's pkg-config
+resolver (`lib/bson/dune`) and the dune-configurator script
+`lib/config/discover.ml` (`lib/dune`, since #4) already cover the need: remove
+the step. CI only runs
 `opam install --deps-only` then `dune build`, so add a job running
 `opam install .` to exercise the real build commands. opam-repo-ci's lint
 reports an error (`InvalidConfPackage`) for `depexts` outside a `conf-*`
