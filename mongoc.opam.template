@@ -1,37 +1,32 @@
-build: [
-  [ "pkgconfig" "libmongoc" ]
-  [ "dune" "subst" ] {dev}
-  [
-    "dune"
-    "build"
-    "-p"
-    name
-    "-j"
-    jobs
-    "@install"
-    "@runtest" {with-test}
-    "@doc" {with-doc}
-  ]
-]
-depexts: [
-  ["libbson-dev" "libmongoc-dev"] {os-family = "debian" | os-family = "ubuntu"}
-  ["mongo-c-driver-devel"] {os-distribution = "fedora"}
-  ["mongo-c-driver"] {os-distribution = "arch" | os = "freebsd" | os = "macos"}
-  ["mongo-c-driver-dev"] {os-distribution = "alpine"}
-]
 available: [
-  ("ocaml" < "5.0.0" | (arch != "x86_32" & arch != "ppc32" & arch != "arm32"))
-  &
-  (os-family = "debian"
-  | os-family = "ubuntu"
-  | os-distribution = "fedora"
-  | os-distribution = "arch"
-  | os = "freebsd"
-  | os = "macos"
-  | os-distribution = "alpine")
-  # libmongoc 2.x only: these releases ship 1.x as their system package
-  & (os-distribution != "debian" | os-version >= "14")
+  # libmongoc 2.x only (conf-libmongoc checks for it). Excluded here,
+  # because ocaml-ci ignores conf-libmongoc's x-ci-accept-failures: the
+  # releases whose repositories will never ship 2.x, and the distributions
+  # that ship no 2.x package today (Alpine, openSUSE Leap, OpenBSD). When
+  # one does, turn its clause into a release bound and, in
+  # conf-libmongoc, add its depext and remove it from
+  # x-ci-accept-failures and the post-messages hint; update the README.
+  # These releases ship 1.x as their system package
+  (os-distribution != "debian" | os-version >= "14")
   & (os-distribution != "ubuntu" | os-version >= "26.04")
   & (os-distribution != "fedora" | os-version >= "45")
   & os-distribution != "alpine"
+  # openSUSE Leap ships no libmongoc package (Tumbleweed ships 2.x)
+  & os-distribution != "opensuse-leap"
+  # EPEL 8 and 9 ship 1.x, EPEL 10 ships 2.x. Oracle Linux 10's own EPEL
+  # mirror, a 10.2 snapshot, still ships 1.x, but OL 10 stays available:
+  # ocaml-ci does not run it, and conf-libmongoc fails there with its hint
+  & (os-distribution != "centos" | os-version >= "10")
+  & (os-distribution != "rhel" | os-version >= "10")
+  & (os-distribution != "ol" | os-version >= "10")
+  & (os-distribution != "rocky" | os-version >= "10")
+  & (os-distribution != "almalinux" | os-version >= "10")
+  # OpenBSD ports ship libbson only, not libmongoc
+  & os != "openbsd"
+  # untested on Windows (native opam reports win32, a Cygwin-built opam
+  # cygwin): MSYS2 ships libmongoc 2.x but nobody has built the binding
+  # there; see "Windows support" in
+  # https://github.com/tarides/mongoc-ocaml/issues/3
+  & os != "win32"
+  & os != "cygwin"
 ]

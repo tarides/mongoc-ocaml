@@ -3,35 +3,10 @@
 Roadmap from proof of concept to a usable libmongoc binding, tracked in
 [issue #3](https://github.com/tarides/mongoc-ocaml/issues/3). One item per
 session, current task first. Items are ordered so that what others depend on
-comes first: the build, then the test and benchmark harnesses, then the API
-shape (errors, AddressSanitizer, ownership), then BSON, then API coverage,
-then release. Each of the first seven items has an issue holding its full
+comes first: the test and benchmark harnesses, then the API shape (errors,
+AddressSanitizer, ownership), then BSON, then API coverage, then release, then
+platform support. Each of the first six items has an issue holding its full
 context, options and open questions.
-
-## Fix the opam build commands
-
-Issue: [#5](https://github.com/tarides/mongoc-ocaml/issues/5)
-
-`mongoc.opam.template` starts `build:` with `[ "pkgconfig" "libmongoc" ]`.
-There is no `pkgconfig` executable and `libmongoc` is not a pkg-config module,
-so `opam install mongoc` fails on it. `conf-pkg-config`, dune's pkg-config
-resolver (`lib/bson/dune`) and the dune-configurator script
-`lib/config/discover.ml` (`lib/dune`, since #4) already cover the need: remove
-the step. CI only runs
-`opam install --deps-only` then `dune build`, so add a job running
-`opam install .` to exercise the real build commands. opam-repo-ci's lint
-reports an error (`InvalidConfPackage`) for `depexts` outside a `conf-*`
-package. Decided (2026-12-01): submit a separate `conf-libmongoc` package to
-opam-repository, checking `pkg-config --print-errors --exists mongoc2` and
-carrying the depexts; `mongoc` depends on it and drops its own. The
-`available:` arch clause is broken: `"ocaml" < "5.0.0"` compares two string
-literals and is always false, so every 32-bit platform is excluded.
-[#4](https://github.com/tarides/mongoc-ocaml/issues/4) added release exclusions
-(Debian < 14, Ubuntu < 26.04, Fedora < 45, Alpine) to `available:`; they may
-move into `conf-libmongoc`.
-
-Done when `opam install .` succeeds locally and in CI, and `opam-ci-check lint`
-reports no error other than an accepted `InvalidConfPackage`.
 
 ## Unit test harness against MongoDB
 
@@ -246,5 +221,30 @@ Bind `watch` on client, database and collection.
 
 ## Publish on opam
 
-Update the README (it still says "very limited"), tag a release and submit to
-opam-repository. Requires "Fix the opam build commands".
+Update the README (it still says "very limited"). Check Alpine, openSUSE Leap
+and OpenBSD for a libmongoc 2.x package. For each that has one, turn its
+`available:` clause in `mongoc.opam.template` into a release bound, as for
+Debian, add the depext to `conf-libmongoc/conf-libmongoc.opam`, remove its
+platforms from that file's `x-ci-accept-failures` and `post-messages` hint, and
+update the README's lists. Then tag a release and submit to opam-repository.
+Submit `conf-libmongoc` first, on its own, as
+`packages/conf-libmongoc/conf-libmongoc.1/opam` copied from
+`conf-libmongoc/conf-libmongoc.opam`: `mongoc` depends on it. Once it is
+published, delete `conf-libmongoc/` (opam-repository then holds the file, and
+ocaml-ci would otherwise keep pinning the local copy), drop the README's two
+pin commands (the `conf-libmongoc` pin from a clone and the `--recursive` pin
+without one), and delete the `opam-local-packages` input from the three
+workflows (what remains, `*.opam`, is setup-ocaml's default).
+
+## Windows support
+
+`mongoc`'s `available:` excludes Windows (`os != "win32"` for a native
+opam, `os != "cygwin"` for a Cygwin-built one), because nobody has built the
+binding there. MSYS2 ships libmongoc 2.x (`mingw-w64-x86_64-mongo-c-driver`
+2.5.8), and `conf-libmongoc` already carries that depext for
+`os-distribution = "msys2"`. Cygwin ships no libmongoc (no
+`mingw64-x86_64-mongo-c-driver`), and setup-ocaml uses opam's internal Cygwin
+by default, so the job needs `windows-environment: msys2`.
+
+Done when a GitHub Actions job builds and tests on Windows through
+setup-ocaml, and `available:` no longer excludes `win32` or `cygwin`.

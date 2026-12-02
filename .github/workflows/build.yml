@@ -14,7 +14,7 @@ jobs:
         os:
           # - ubuntu-26.04 (already in test)
           - macos-26
-          # - windows-latest (libmongoc not available through cygwin)
+          # - windows-latest: see the "Windows support" item of backlog.md
         ocaml-compiler:
           - 5.3.0
 
@@ -27,6 +27,9 @@ jobs:
         uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
+          opam-local-packages: |
+            *.opam
+            conf-libmongoc/*.opam
 
       - name: Opam dependencies
         run: opam install --deps-only -t .
@@ -39,3 +42,6 @@ jobs:
 
       - name: Test
         run: opam exec -- dune runtest
+
+      - name: opam install
+        run: opam install . --with-test
