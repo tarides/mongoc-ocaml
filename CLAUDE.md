@@ -9,11 +9,13 @@ opam exec -- dune build @all         # Build everything
 opam exec -- dune runtest            # Server-free tests
 opam exec -- dune build @test-spec   # Spec tests without a server
 MONGOC_TEST_URI=mongodb://localhost:27017 opam exec -- dune build @test-mongo  # Server tests and the cram test
+MONGOC_TEST_URI=mongodb://localhost:27017 opam exec -- dune build @bench-smoke # Each benchmark task once, N = 10
+opam exec -- dune exec test/bench/bench.exe -- --help                          # Full benchmark runs: see test/bench/README.md
 opam exec -- dune exec bin/omong.exe # Run the CLI tool
 opam exec -- dune fmt                # Auto-format (ocamlformat 0.27.0)
 ```
 
-`@test-spec` and `@test-mongo` need the `test/specifications` submodule.
+`@test-spec`, `@test-mongo` and the benchmarks need the `test/specifications` submodule.
 
 Without `MONGOC_TEST_URI`, `@test-mongo` skips the server tests when no server answers at `localhost:27017`, and does not run the cram test `bin/omong.t`, which exercises the `omong` CLI.
 
@@ -36,6 +38,7 @@ This is an OCaml binding for [libmongoc](https://mongoc.org/) (the MongoDB C cli
   - `spec/` (`@test-spec`): connection-string, URI-options, credential-disclosure and BSON corpus tests from the `test/specifications` submodule, with tables of libmongoc's known deviations in `support/spec.ml`.
   - `server/` (`@test-mongo`): tests against a server, each in a database of its own, and CRUD spec cases.
   - `support/`: the `mongoc_test` library, which finds the server (`MONGOC_TEST_URI`), names databases, scopes handles, compares JSON, and runs a suite between one `Mongoc.init` and `Mongoc.cleanup`.
+  - `bench/` (`@bench-smoke`, `@bench`): the benchmark harness. DriverBench tasks and micro-benchmarks through `Mongoc` (`tasks_ocaml.ml`) and, call for call, in C (`tasks_c.ml`, `bench_stubs.c`), timed by the spec's loop (`loop.ml`), with GC counters and, under the `LD_PRELOAD` shim `malloc_count.c`, C-heap counters. Datasets are read from the submodule's tarballs at run time; TWEET and the LDJSON line are replaced by synthetic documents (`synthetic.ml`). Recorded results go in `lab/results/`, indexed by `lab/notebook.md`.
 
 ### ctypes binding pattern (applies to both `lib/` and `lib/bson/`)
 
