@@ -60,6 +60,13 @@ module Bson : sig
   val as_json : ?length:int -> t -> string
   (** Same as [as_relaxed_extended_json] *)
 
+  val copy : t -> t
+  (** [copy bson] is a new document holding a copy of [bson]. The copy belongs
+      to the caller, who releases it with {!destroy}. [bson] is unchanged and
+      keeps its owner. A document returned by {!Cursor.next} belongs to the
+      cursor, which reuses it on the next call and frees it on
+      {!Cursor.destroy}: copying it is how to keep it past either. *)
+
   val destroy : t -> unit
   (** The [destroy] function shall free an allocated [t] document. *)
 end

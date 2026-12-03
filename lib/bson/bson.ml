@@ -84,4 +84,5 @@ let as_relaxed_extended_json ?length (bson : t) =
   s
 
 let as_json = as_relaxed_extended_json
+let copy (bson : t) : t = C.Functions.copy bson
 let destroy (bson : t) = C.Functions.destroy bson |> ignore
