@@ -57,4 +57,6 @@ x-ci-accept-failures: [
   "opensuse-16.1"
   "ubuntu-22.04"
   "ubuntu-24.04"
+  "cygwin-mingw"
 ]
+x-maintenance-intent: ["(latest)"]
