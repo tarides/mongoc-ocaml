@@ -51,6 +51,26 @@ let invalid_json =
           | Error _ -> ()))
     [ "{"; ""; "1"; {|{"a": "abc|} ]
 
+(* The functions copy libbson's string into the OCaml heap, then free it with
+   bson_free. The first result is checked after the second call, which may reuse
+   the freed buffer: it must not have changed. *)
+let as_extended_json =
+  let json = {|{"a": 1, "b": "x", "c": 2.5, "d": [true, null]}|} in
+  let check name f expected =
+    Alcotest.test_case name `Quick (fun () ->
+        Handles.with_document json @@ fun d ->
+        let first = f d in
+        let second = f d in
+        Alcotest.(check string) "first call" expected first;
+        Alcotest.(check string) "second call" expected second)
+  in
+  [
+    check "canonical" Mongoc.Bson.as_canonical_extended_json
+      {|{ "a" : { "$numberInt" : "1" }, "b" : "x", "c" : { "$numberDouble" : "2.5" }, "d" : [ true, null ] }|};
+    check "relaxed" Mongoc.Bson.as_relaxed_extended_json
+      {|{ "a" : 1, "b" : "x", "c" : 2.5, "d" : [ true, null ] }|};
+  ]
+
 let version =
   let dotted =
     Printf.sprintf "%d.%d.%d"
@@ -96,6 +116,7 @@ let () =
     [
       ("bson_error", bson_error);
       ("invalid_json", invalid_json);
+      ("as_extended_json", as_extended_json);
       ("version", version);
       ("unreachable", unreachable);
     ]

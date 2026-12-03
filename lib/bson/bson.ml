@@ -69,8 +69,9 @@ let as_canonical_extended_json ?length (bson : t) =
     Option.fold ~none:Ctypes.(from_voidp size_t null) ~some length
   in
   let str = C.Functions.as_canonical_extended_json bson length in
-  Ctypes_std_views.string_of_char_ptr str
-(* TODO: C.Functions.free (to_voidp str) *)
+  let s = Ctypes_std_views.string_of_char_ptr str in
+  C.Functions.free (Ctypes.to_voidp str);
+  s
 
 let as_relaxed_extended_json ?length (bson : t) =
   let length =
@@ -78,8 +79,9 @@ let as_relaxed_extended_json ?length (bson : t) =
     Option.fold ~none:Ctypes.(from_voidp size_t null) ~some length
   in
   let str = C.Functions.as_relaxed_extended_json bson length in
-  Ctypes_std_views.string_of_char_ptr str
-(* TODO: C.Functions.free (to_voidp str) *)
+  let s = Ctypes_std_views.string_of_char_ptr str in
+  C.Functions.free (Ctypes.to_voidp str);
+  s
 
 let as_json = as_relaxed_extended_json
 let destroy (bson : t) = C.Functions.destroy bson |> ignore
