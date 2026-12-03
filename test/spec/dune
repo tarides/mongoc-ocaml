@@ -1,0 +1,17 @@
+; Spec tests that need no server: dune build @test-spec. They read the
+; test/specifications submodule, which is not part of releases, so they are not
+; part of runtest.
+
+(executable
+ (name spec)
+ (libraries mongoc mongoc_test alcotest yojson))
+
+(rule
+ (alias test-spec)
+ (deps
+  ../pkg_config_version
+  (source_tree ../specifications/source/connection-string/tests)
+  (source_tree ../specifications/source/uri-options/tests)
+  (source_tree ../specifications/source/bson-corpus/tests))
+ (action
+  (run %{exe:spec.exe})))

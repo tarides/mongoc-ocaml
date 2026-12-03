@@ -1,3 +1,7 @@
+; A git submodule of mongodb/specifications, read by spec/ and server/.
+
+(data_only_dirs specifications)
+
 ; Prints the linked libmongoc and libbson versions, so that CI logs show which
 ; major version each job built against.
 
@@ -11,7 +15,18 @@
  (action
   (run %{exe:versions.exe})))
 
+; Server-free tests that need no spec file.
+
 (test
- (name bson_error)
- (modules bson_error)
- (libraries bson ctypes))
+ (name unit)
+ (modules unit)
+ (libraries mongoc bson ctypes mongoc_test alcotest)
+ (deps pkg_config_version))
+
+(rule
+ (target pkg_config_version)
+ (deps (universe))
+ (action
+  (with-stdout-to
+   %{target}
+   (run pkg-config --modversion mongoc2))))

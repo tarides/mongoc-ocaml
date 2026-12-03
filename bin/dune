@@ -2,7 +2,17 @@
  (name omong)
  (libraries omong cmdliner))
 
+; Runs only when MONGOC_TEST_URI names the server; without it, the server
+; tests of test/server list this test as skipped.
+
 (cram
  (alias test-mongo)
  (runtest_alias false)
- (deps ./omong.exe query.json bitcoin_2017_to_2023.csv.head list.js))
+ (enabled_if
+  (<> %{env:MONGOC_TEST_URI=} ""))
+ (deps
+  (universe)
+  ./omong.exe
+  query.json
+  bitcoin_2017_to_2023.csv.head
+  list.js))

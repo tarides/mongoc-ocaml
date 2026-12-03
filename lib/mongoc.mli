@@ -37,12 +37,13 @@ module Bson : sig
   end
 
   type t
-  (** Binary JSON document abstration. *)
+  (** Binary JSON document abstraction. *)
 
   val new_from_json : ?length:int -> string -> (t, Error.t) result
-  (** [new_from_json data] function allocates and initializes a new [t] by
-      parsing the JSON found in data. Only a single JSON object may exist in
-      data or an error will be returned. *)
+  (** [new_from_json data] parses the first JSON document in [data] into a new
+      [t]. Text after it that starts with [{] is ignored, and a top-level array
+      is read as a document keyed ["0"], ["1"], .... Other trailing text is an
+      error. *)
 
   val as_canonical_extended_json : ?length:int -> t -> string
   (** [as_canonical_extended_json bson] encodes [bson] as a UTF-8 string in

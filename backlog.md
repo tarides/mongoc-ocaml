@@ -3,37 +3,10 @@
 Roadmap from proof of concept to a usable libmongoc binding, tracked in
 [issue #3](https://github.com/tarides/mongoc-ocaml/issues/3). One item per
 session, current task first. Items are ordered so that what others depend on
-comes first: the test and benchmark harnesses, then the API shape (errors,
+comes first: the benchmark harness, then the API shape (errors,
 AddressSanitizer, ownership), then BSON, then API coverage, then release, then
-platform support. Each of the first six items has an issue holding its full
+platform support. Each of the first five items has an issue holding its full
 context, options and open questions.
-
-## Unit test harness against MongoDB
-
-Issue: [#7](https://github.com/tarides/mongoc-ocaml/issues/7)
-
-Only the `omong` cram test and #4's server-free checks in `test/`
-(`bson_error`, `versions`), which this harness absorbs, exercise the binding.
-Add per-module tests: those that need no server (URI parsing against the
-connection-string spec tests, invalid JSON, BSON corpus round trips) under
-`dune runtest`, those that need a server (client, database and collection
-names, find/cursor, `count_documents`, `insert_one`, `insert_many`, drop)
-under the server alias, which CI backs with a MongoDB 8.0 service. Later items
-add their tests here. `mongoc_init`/`mongoc_cleanup` run once per process:
-`init` after `cleanup` aborts the next operation. Decided (2026-12-01): spec
-test files come from a pinned git submodule of `mongodb/specifications`, kept
-out of the release tarball and run in a dedicated alias, while MongoDB is asked
-whether third-party drivers may use them like its own drivers do
-([mongodb/specifications#2017](https://github.com/mongodb/specifications/issues/2017)).
-
-Pending upstream: check #2017 for an answer; if there is none by 2026-12-29,
-open a DRIVERS ticket on jira.mongodb.org linking to it. Once MongoDB answers,
-either vendor the spec files and run their tests under `dune runtest`, or
-record in the README that they stay in the submodule. This follow-up does not
-block the rest of the item.
-
-Done when the server tests run in CI against a server, and the server-free
-tests run in `dune runtest`.
 
 ## Benchmark harness
 
@@ -137,6 +110,17 @@ Decimal128 text, ObjectId generation).
 
 Done when a document can be built and read without JSON, with tests, and the
 benchmarks show the gain over the JSON path.
+
+## Spec test files licence follow-up
+
+The spec tests read `mongodb/specifications` from a pinned git submodule, kept
+out of the release tarball (#7), while MongoDB is asked whether third-party
+drivers may use the test files like its own drivers do
+([mongodb/specifications#2017](https://github.com/mongodb/specifications/issues/2017)).
+Check #2017 for an answer; if there is none by 2026-12-29, open a DRIVERS
+ticket on jira.mongodb.org linking to it. Once MongoDB answers, either vendor
+the spec files and run their tests under `dune runtest`, or record in the
+README that they stay in the submodule. #8 and #11 share the question.
 
 ## OCaml view of BSON values
 

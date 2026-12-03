@@ -1,0 +1,5 @@
+; Shared by the test executables of test/, test/spec/ and test/server/.
+
+(library
+ (name mongoc_test)
+ (libraries mongoc yojson alcotest unix))
