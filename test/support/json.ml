@@ -42,7 +42,7 @@ let numbers_equal numbers (a : t) (b : t) =
   match (numbers, a, b) with
   | _, `Int x, `Int y -> x = y
   | _, `Intlit x, `Intlit y -> x = y
-  | _, `Float x, `Float y -> float_equal x y
+  | Exact, `Float x, `Float y -> float_equal x y
   | Exact, _, _ -> false
   | Flexible, _, _ -> (
       match (integer a, integer b) with

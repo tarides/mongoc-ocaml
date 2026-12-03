@@ -11,7 +11,8 @@
    spec also covers, are not checked: no log handler is bound.
 
    BSON corpus: the relaxed and canonical extended JSON round trips of the valid
-   cases, compared as JSON. The checks on BSON bytes wait for native BSON
+   cases, compared as JSON. The degenerate extended JSON forms and the parse
+   errors are not checked. The checks on BSON bytes wait for native BSON
    (#11). *)
 
 open Mongoc_test
