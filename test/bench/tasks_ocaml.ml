@@ -167,17 +167,6 @@ let find_many_task variant (env : Env.t) =
       Mongoc.Bson.destroy filter;
       Mongoc.Collection.destroy coll )
 
-(* Drops and creates "corpus" before each iteration, then checks its count. *)
-let insert_phases (env : Env.t) ~expected run =
-  let s = Env.server env in
-  {
-    before = (fun () -> Stubs.recreate s.helper s.db Env.corpus);
-    run;
-    after =
-      (fun () ->
-        Env.expect "documents inserted" ~expected (Env.count s Env.corpus));
-  }
-
 let insert_task ~many ~size (env : Env.t) =
   let json, k, scoring_size, suffix = Env.insert_dataset env size in
   let name, group, composite =
@@ -206,7 +195,7 @@ let insert_task ~many ~size (env : Env.t) =
              (Mongoc.Collection.insert_one ~opts coll doc))
       done
   in
-  ( insert_phases env ~expected:k run,
+  ( Env.insert_phases env ~expected:k run,
     fun () ->
       Mongoc.Bson.destroy opts;
       Mongoc.Bson.destroy doc;
@@ -242,7 +231,7 @@ let ldjson_import (env : Env.t) =
       List.iter Mongoc.Bson.destroy docs
     done
   in
-  ( insert_phases env ~expected:(files * lines) run,
+  ( Env.insert_phases env ~expected:(files * lines) run,
     fun () ->
       Mongoc.Bson.destroy opts;
       Mongoc.Collection.destroy coll )

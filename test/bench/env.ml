@@ -165,6 +165,18 @@ let insert_dataset env = function
   | `Small -> (env.data.small, env.sizes.n, small_scoring_size, "small")
   | `Large -> (env.data.large, env.sizes.large, large_scoring_size, "large")
 
+(* The phases of an insert task, OCaml and C alike: drops and creates "corpus"
+   before each iteration, untimed, with the harness's own client, then checks
+   its count. *)
+let insert_phases env ~expected run =
+  let s = server env in
+  Loop.
+    {
+      before = (fun () -> Stubs.recreate s.helper s.db corpus);
+      run;
+      after = (fun () -> expect "documents inserted" ~expected (count s corpus));
+    }
+
 let find_one_opts = {|{"limit": 1}|}
 
 (* A fresh output directory for an export iteration. *)

@@ -79,16 +79,6 @@ let find_many_task ~name ~group variant (env : Env.t) =
       release filter;
       release coll )
 
-let insert_phases (env : Env.t) ~expected run =
-  let s = Env.server env in
-  {
-    before = (fun () -> Stubs.recreate s.helper s.db Env.corpus);
-    run;
-    after =
-      (fun () ->
-        Env.expect "documents inserted" ~expected (Env.count s Env.corpus));
-  }
-
 let insert_task ~many ~size (env : Env.t) =
   let json, k, scoring_size, suffix = Env.insert_dataset env size in
   let name, group, composite =
@@ -109,7 +99,7 @@ let insert_task ~many ~size (env : Env.t) =
     | Some docs -> fun () -> Stubs.insert_many coll docs k opts
     | None -> fun () -> Stubs.insert_one coll doc opts k
   in
-  ( insert_phases env ~expected:k run,
+  ( Env.insert_phases env ~expected:k run,
     fun () ->
       Option.iter release docs;
       release opts;
@@ -129,7 +119,7 @@ let ldjson_import (env : Env.t) =
   let opts = Stubs.doc_of_json Env.unordered_insert_opts in
   let imported = ref 0 in
   let phases =
-    insert_phases env ~expected:(files * lines) (fun () ->
+    Env.insert_phases env ~expected:(files * lines) (fun () ->
         imported := Stubs.ldjson_import coll dir files opts)
   in
   ( {
@@ -210,6 +200,7 @@ let all env =
       insert_task ~many:true ~size:`Large env;
       ldjson_import env;
       ldjson_export env;
+      find_many_task ~name:"find_many_borrow" ~group:"ownership" 0 env;
       find_many_task ~name:"find_many_copy" ~group:"ownership" 1 env;
       find_many_task ~name:"find_many_memcpy" ~group:"ownership" 2 env;
       find_one_task ~group:"ownership" ~name:"find_one_handle_per_op"
