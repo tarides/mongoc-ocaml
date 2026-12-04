@@ -200,8 +200,8 @@ let all env =
       insert_task ~many:true ~size:`Large env;
       ldjson_import env;
       ldjson_export env;
-      find_many_task ~name:"find_many_borrow" ~group:"ownership" 0 env;
       find_many_task ~name:"find_many_copy" ~group:"ownership" 1 env;
+      find_many_task ~name:"find_many_borrow" ~group:"ownership" 0 env;
       find_many_task ~name:"find_many_memcpy" ~group:"ownership" 2 env;
       find_one_task ~group:"ownership" ~name:"find_one_handle_per_op"
         ~handle_per_op:true env;

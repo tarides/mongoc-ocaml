@@ -87,3 +87,16 @@ let load () =
         (fun f -> (f, sha256 (Filename.concat (directory ()) f)))
         tarballs;
   }
+
+(* No data: what --list builds its tasks with, since it runs none of them. *)
+let empty =
+  {
+    flat = "";
+    deep = "";
+    full = "";
+    small = "";
+    large = "";
+    tweet = "";
+    ldjson_line = "";
+    tarballs = [];
+  }

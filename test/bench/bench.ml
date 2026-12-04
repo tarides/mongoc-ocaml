@@ -180,14 +180,7 @@ let kind () =
   | true, true -> "smoke-alloc"
 
 let main () =
-  let data = Datasets.load () in
   let sizes = if !smoke then Env.smoke else Env.full in
-  let policy =
-    if !alloc then Loop.Fixed 3 else if !smoke then Loop.Fixed 1 else Loop.Spec
-  in
-  let shim = Lazy.force Loop.shim in
-  if !alloc && not shim then
-    failwith "--alloc: malloc_count.so is not loaded (LD_PRELOAD)";
   let selected (t : Loop.task) =
     !tasks = ""
     ||
@@ -195,29 +188,46 @@ let main () =
     | _ -> true
     | exception Not_found -> false
   in
-  let availability = Lazy.force Mongoc_test.Server.availability in
-  (match availability with
-  | Error e when Mongoc_test.Server.required () ->
-      failwith
-        (Printf.sprintf "no MongoDB at %s (%s is set): %s"
-           (Mongoc_test.Server.uri ())
-           Mongoc_test.Server.variable e)
-  | _ -> ());
-  let with_server f =
-    if Result.is_ok availability then with_server f else f None
-  in
-  (* Fails now, not after an hour of tasks, if the results cannot be written. *)
-  if !output <> "" && not !list then Out_channel.with_open_bin !output ignore;
-  with_workdir @@ fun dir ->
-  with_server @@ fun server ->
-  let env = Env.make ~sizes ~data ~server ~workdir:dir in
-  let all =
+  let tasks env =
     List.filter selected (interleave (Tasks_ocaml.all env) (Tasks_c.all env))
   in
   if !list then (
-    List.iter (fun t -> print_endline (Loop.id t)) all;
+    (* Before loading anything: listing needs neither the datasets nor a server,
+       since building a task runs none of it. *)
+    let env = Env.make ~sizes ~data:Datasets.empty ~server:None ~workdir:"" in
+    List.iter (fun t -> print_endline (Loop.id t)) (tasks env);
     0)
-  else (
+  else
+    let data = Datasets.load () in
+    let policy =
+      if !alloc then Loop.Fixed 3
+      else if !smoke then Loop.Fixed 1
+      else Loop.Spec
+    in
+    let shim = Lazy.force Loop.shim in
+    if !alloc && not shim then
+      failwith "--alloc: malloc_count.so is not loaded (LD_PRELOAD)";
+    let availability = Lazy.force Mongoc_test.Server.availability in
+    (match availability with
+    | Error e when Mongoc_test.Server.required () ->
+        failwith
+          (Printf.sprintf "no MongoDB at %s (%s is set): %s"
+             (Mongoc_test.Server.uri ())
+             Mongoc_test.Server.variable e)
+    | _ -> ());
+    let with_server f =
+      if Result.is_ok availability then with_server f else f None
+    in
+    (* Fails now, not after an hour of tasks, if the results cannot be written;
+       without truncating it: an interrupted run keeps the previous results. *)
+    if !output <> "" then
+      Out_channel.with_open_gen
+        [ Open_wronly; Open_creat; Open_append; Open_binary ]
+        0o644 !output ignore;
+    with_workdir @@ fun dir ->
+    with_server @@ fun server ->
+    let env = Env.make ~sizes ~data ~server ~workdir:dir in
+    let all = tasks env in
     sanity env;
     let runnable, skipped =
       List.partition
@@ -237,6 +247,7 @@ let main () =
         (fun (results, failed) task ->
           match run_task task policy with
           | r -> (r :: results, failed)
+          | exception Sys.Break -> raise Sys.Break
           | exception e ->
               let m =
                 match e with
@@ -256,7 +267,7 @@ let main () =
     if failed = [] then 0
     else (
       say "%d tasks failed: %s" (List.length failed) (String.concat ", " failed);
-      1))
+      1)
 
 let () =
   Arg.parse spec (fun a -> raise (Arg.Bad ("unexpected argument " ^ a))) usage;
@@ -264,13 +275,19 @@ let () =
     print_string (Datasets.synthetic_tweet ());
     print_endline (Datasets.synthetic_ldjson_line ());
     exit 0);
+  (* Ctrl-C raises Sys.Break, so that the finalisers remove the work directory
+     and drop the database. *)
+  Sys.catch_break true;
   Stubs.clock_init ();
   Mongoc.init ();
   let code =
     Fun.protect ~finally:Mongoc.cleanup (fun () ->
-        try main ()
-        with Failure m | Sys_error m ->
-          prerr_endline m;
-          1)
+        try main () with
+        | Failure m | Sys_error m ->
+            prerr_endline m;
+            1
+        | Sys.Break ->
+            prerr_endline "interrupted";
+            130)
   in
   exit code

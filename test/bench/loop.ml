@@ -97,7 +97,11 @@ let counters_overhead =
    allocate nothing. *)
 (* [full_gc], for the --alloc pass, runs Gc.full_major before the timed phase
    and at its end, inside it: live bytes then count only what survives a full
-   collection, such as a leak. *)
+   collection, such as a leak. The words are read before that closing
+   collection, which would otherwise promote the harness's own minor-heap
+   values and count them as the task's promoted and major words. Without
+   [full_gc], the clock is read first, as in the recorded runs, so that
+   Gc.counters stays out of the timed phase. *)
 let measure ?(full_gc = false) policy phases =
   let shim = Lazy.force shim and overhead = Lazy.force counters_overhead in
   let m0 = Float.Array.make 4 0. and m1 = Float.Array.make 4 0. in
@@ -112,9 +116,16 @@ let measure ?(full_gc = false) policy phases =
     let minor0, promoted0, major0 = Gc.counters () in
     Float.Array.unsafe_set t 0 (Stubs.now ());
     phases.run ();
-    if full_gc then Gc.full_major ();
-    Float.Array.unsafe_set t 1 (Stubs.now ());
-    let minor1, promoted1, major1 = Gc.counters () in
+    let minor1, promoted1, major1 =
+      if full_gc then (
+        let counters = Gc.counters () in
+        Gc.full_major ();
+        Float.Array.unsafe_set t 1 (Stubs.now ());
+        counters)
+      else (
+        Float.Array.unsafe_set t 1 (Stubs.now ());
+        Gc.counters ())
+    in
     Stubs.malloc_read m1;
     let q1 = Gc.quick_stat () in
     phases.after ();

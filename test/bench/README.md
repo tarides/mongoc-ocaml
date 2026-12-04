@@ -105,17 +105,23 @@ Flags:
   preceded and ended by `Gc.full_major`, so that live bytes count only what
   survives a full collection, such as a leak. A task whose live bytes grow in
   every iteration after the first fails: the first may grow the heap once (a
-  connection, a cache), a leak grows it every time. Its timings are not
-  meaningful.
+  connection, a cache), a leak grows it every time. The OCaml words are read
+  before the closing `Gc.full_major`, which would otherwise count the
+  harness's own values as promoted and major words. The pass's timings are
+  not meaningful.
 - `--tasks REGEX`: the tasks whose `side/name` matches, as an OCaml `Str`
   regular expression, where `\|` is alternation and `\(` `\)` group: for
   instance `--tasks 'ocaml/\(en\|de\)code'`.
-- `--output FILE`: write the results as JSON.
+- `--output FILE`: write the results as JSON. The file is checked for
+  writing before the first task, without truncating it, and written at the
+  end of the run.
 - `--workdir DIR`: where the LDJSON files go. A full run needs 1.13 GB there
   (565 MB of input, 565 MB of export), which may not fit a `/tmp` on tmpfs.
-  The default is the temporary directory.
+  The default is the temporary directory. The run removes its directory there
+  and drops its database when it ends, also on Ctrl-C (exit code 130).
 - `--print-synthetic`: print the synthetic TWEET and LDJSON line, and exit.
-- `--list`: list the tasks, and exit.
+- `--list`: list the tasks, and exit; it needs neither the datasets nor a
+  server.
 
 ## Method
 
@@ -182,9 +188,9 @@ The ownership tasks are inputs for
 finalisers run inside it. `find_many_borrow_gc` is the borrowing variant that
 ends with the same `Gc.full_major`: compare `find_many_copy` and
 `find_many_finalise` with it, not with `find_many`. On the C side,
-`find_many_borrow` runs the code of `find_many` right before `find_many_copy`
-and `find_many_memcpy`, so that they are compared with a control from the
-same point of the run.
+`find_many_borrow` runs the code of `find_many` between `find_many_copy` and
+`find_many_memcpy`, so that they are compared with a control from the same
+point of the run.
 
 Not measured, because the binding cannot express them yet: run command
 (`{hello: true}`, backlog item "Commands"), Collection and Client BulkWrite
@@ -277,6 +283,16 @@ links to the one it supersedes.
   `malloc`ed and freed when the GC finalises them: without `--alloc`'s full
   collections, they look live at the end of a timed phase.
 - The shim counts the allocations of every thread of the process.
+- Earlier versions of the harness read the OCaml words after the closing
+  `Gc.full_major` of `--alloc`, so their allocation passes, including
+  `lab/results/2026-12-04-7753021-alloc.json.gz`, count in `promoted_words`
+  and `major_words` what that collection promoted: 35 words of the harness
+  per iteration, plus the task's minor-heap values still live at its end.
+  Every C task there shows exactly 35, though C allocates nothing on the
+  OCaml heap. Read the words from the full run, where the harness runs no
+  collection. (The OCaml ownership `find_many` tasks run `Gc.full_major`
+  themselves, so their words include such promotions in every pass; compare
+  them with each other.)
 - When `mongod` runs on the same machine without `--cpuset-cpus` or
   `taskset`, it is not pinned and may share the harness's core. For less
   noise, see
