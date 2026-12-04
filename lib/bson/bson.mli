@@ -34,4 +34,5 @@ val new_from_json : ?length:int -> string -> (t, Error.t) result
 val as_canonical_extended_json : ?length:int -> t -> string
 val as_relaxed_extended_json : ?length:int -> t -> string
 val as_json : ?length:int -> t -> string
+val copy : t -> t
 val destroy : t -> unit

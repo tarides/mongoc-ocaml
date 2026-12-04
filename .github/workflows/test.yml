@@ -63,3 +63,14 @@ jobs:
         run: opam exec -- dune build @test-mongo
         env:
           MONGOC_TEST_URI: mongodb://localhost:27017
+
+      - name: Build all
+        run: opam exec -- dune build @all
+
+      # One iteration of each benchmark task, then three under the malloc
+      # shim, which fail a task that leaks C memory. Timings on shared runners
+      # are not recorded.
+      - name: Benchmark smoke run
+        run: opam exec -- dune build @bench-smoke
+        env:
+          MONGOC_TEST_URI: mongodb://localhost:27017

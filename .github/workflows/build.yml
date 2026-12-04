@@ -48,5 +48,9 @@ jobs:
       - name: Spec tests
         run: opam exec -- dune build @test-spec
 
+      # No server here: the server tasks are listed as skipped.
+      - name: Benchmark smoke run
+        run: opam exec -- dune build @bench-smoke
+
       - name: opam install
         run: opam install . --with-test

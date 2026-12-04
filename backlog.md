@@ -3,36 +3,9 @@
 Roadmap from proof of concept to a usable libmongoc binding, tracked in
 [issue #3](https://github.com/tarides/mongoc-ocaml/issues/3). One item per
 session, current task first. Items are ordered so that what others depend on
-comes first: the benchmark harness, then the API shape (errors,
-AddressSanitizer, ownership), then BSON, then API coverage, then release, then
-platform support. Each of the first five items has an issue holding its full
-context, options and open questions.
-
-## Benchmark harness
-
-Issue: [#8](https://github.com/tarides/mongoc-ocaml/issues/8)
-
-A baseline before the error, ownership and BSON work changes performance. The
-ownership item must choose between a borrowed-document type and copying
-cursor documents, and finalisers add GC cost; item "Native BSON construction"
-exists because every document goes through JSON at the boundary. Both need
-numbers from the current code to compare against.
-
-Measure:
-
-- BSON from and to JSON (no server needed).
-- `find` with cursor iteration over N documents.
-- `insert_one` called N times against `insert_many`.
-- The same operations written directly in C against libmongoc, so the
-  difference is the binding's own cost.
-
-Reuse the server provisioning of the unit test harness. Timings on shared CI
-runners are unreliable: CI only builds the benchmarks and runs each briefly so
-they do not rot; real numbers are run and recorded locally. The `as_*_json`
-leak makes full-length decode runs exhaust memory until it is fixed.
-
-Done when the suite runs locally, CI builds and smoke-runs it, and the first
-numbers are recorded.
+comes first: the API shape (errors, AddressSanitizer, ownership), then BSON,
+then API coverage, then release, then platform support. Each of the first four
+items has an issue holding its full context, options and open questions.
 
 ## Error representation and failure signalling
 

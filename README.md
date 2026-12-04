@@ -65,3 +65,14 @@ content is upstream's, licensed CC BY-NC-SA 3.0 US (see its
 [README](https://github.com/mongodb/specifications#licensing)), and is not part
 of this project's releases. To run `dune build @test-spec` or `dune build
 @test-mongo`, clone with `--recursive` or run `git submodule update --init`.
+
+## Benchmarks
+
+`test/bench` measures the binding against the same operations written in C,
+with the tasks and method of MongoDB's driver benchmarking specification, and
+records allocations on both sides; see its
+[README](test/bench/README.md). `dune build @bench-smoke` runs each task once
+and, on Linux, three more times under a malloc shim, failing a task that leaks
+C memory (CI does); full runs are recorded in `lab/`. Both need the
+`test/specifications` submodule, and a server for the server tasks
+(`MONGOC_TEST_URI`, as for `@test-mongo`).

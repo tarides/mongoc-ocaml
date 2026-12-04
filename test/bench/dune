@@ -1,0 +1,97 @@
+; The benchmark harness (issue #8): DriverBench tasks and micro-benchmarks,
+; through the binding and in C (see README.md). Not part of runtest. The
+; datasets are read from the test/specifications submodule when bench.exe runs,
+; so building it does not need the submodule. (universe) reruns the aliases on
+; every build, since dune cannot see whether a server is up.
+
+(executable
+ (name bench)
+ (modules
+  bench
+  build_info
+  datasets
+  env
+  loop
+  provenance
+  results
+  stubs
+  synthetic
+  tasks_c
+  tasks_ocaml)
+ (libraries mongoc bson ctypes mongoc_test yojson unix str threads.posix)
+ (foreign_stubs
+  (language c)
+  (names bench_stubs)
+  (flags
+   (:standard
+    (:include ../../lib/c_flags.sexp)))))
+
+; The build configuration recorded with each run.
+
+(rule
+ (target build_info.ml)
+ (action
+  (with-stdout-to
+   %{target}
+   (progn
+    (echo "let ctypes_version = {|%{version:ctypes}|}\n")
+    (echo "let ocaml_version = {|%{ocaml_version}|}\n")
+    (echo "let flambda = {|%{ocaml-config:flambda}|}\n")
+    (echo "let architecture = {|%{ocaml-config:architecture}|}\n")
+    (echo "let system = {|%{ocaml-config:system}|}\n")
+    (echo
+     "let with_frame_pointers = {|%{ocaml-config:with_frame_pointers}|}\n")
+    (echo "let ocamlopt_cflags = {|%{ocaml-config:ocamlopt_cflags}|}\n")
+    (echo "let profile = {|%{profile}|}\n")))))
+
+; The malloc-counting shim of the --alloc pass (glibc only).
+
+(rule
+ (target malloc_count.so)
+ (deps malloc_count.c)
+ (enabled_if
+  (= %{system} linux))
+ (action
+  (run %{cc} -shared -fPIC -O2 -o %{target} malloc_count.c)))
+
+; One iteration of each task with a tiny N, checking the counts; on Linux, a
+; second pass under the shim, three iterations of each task, fails a task whose
+; live C-heap bytes grow in every iteration after the first (a leak).
+
+(rule
+ (alias bench-smoke)
+ (enabled_if
+  (<> %{system} linux))
+ (deps
+  (universe)
+  (source_tree ../specifications/source/benchmarking/data))
+ (action
+  (run %{exe:bench.exe} --smoke)))
+
+(rule
+ (alias bench-smoke)
+ (enabled_if
+  (= %{system} linux))
+ (deps
+  (universe)
+  (source_tree ../specifications/source/benchmarking/data)
+  malloc_count.so)
+ (action
+  (progn
+   (run %{exe:bench.exe} --smoke)
+   ; An absolute path: processes that the harness's children start in another
+   ; directory (git -C runs its own) inherit LD_PRELOAD, and ./malloc_count.so
+   ; does not resolve there.
+   (system
+    "LD_PRELOAD=\"$PWD/malloc_count.so\" %{exe:bench.exe} --smoke --alloc"))))
+
+; The full suite, which takes over an hour. Its output appears when it ends:
+; dune exec test/bench/bench.exe shows progress (see README.md).
+
+(rule
+ (alias bench)
+ (deps
+  (universe)
+  (source_tree ../specifications/source/benchmarking/data))
+ (action
+  (run %{exe:bench.exe})))
