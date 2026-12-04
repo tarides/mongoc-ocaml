@@ -34,7 +34,21 @@ docker run -d --rm --name mongo --ulimit nofile=64000:64000 \
 and off its SMT sibling (here, on a 12th Gen Intel Core i7-1260P, CPUs 0-7
 are four performance cores with two threads each, and the harness uses CPU 2).
 
-The smoke run, with one iteration per task, does not need it.
+Without Docker, start `mongod` from MongoDB's release tarball, pinned with
+`taskset`, in a shell whose open-file limit is raised first (the hard limit
+must allow it):
+
+```sh
+ulimit -n 64000
+taskset -c 8-15 <mongodb>/bin/mongod --dbpath <dir>
+```
+
+The recorded baseline ran this way on a 32-core AMD EPYC 7502P: `mongod` on
+CPUs 8-15, the harness on CPU 4 (`taskset -c 4` in the commands below), so
+that the two share no core and no L3 cache (`lscpu -e` lists each CPU's L3
+group).
+
+The smoke run, with one iteration per task, does not need the raised limit.
 
 Smoke run, one iteration of each task with N = 10, checking every count (CI
 runs it):
@@ -48,24 +62,31 @@ nor `@bench` is part of `runtest`.
 
 Full run, which takes over an hour. Build in the release profile, pin the
 harness to one performance core (on a hybrid CPU, not an efficiency core), and
-record the results:
+write the results outside `lab/results/` (see [Results](#results)). Both
+directories must exist:
 
 ```sh
 opam exec -- dune build --profile release test/bench/bench.exe test/bench/malloc_count.so
+mkdir -p _build/bench-work _build/bench-results
 MONGOC_TEST_URI=mongodb://localhost:27017 taskset -c 2 \
-  ./_build/default/test/bench/bench.exe --workdir <dir> \
-  --output lab/results/<date>-<commit>-full.json
+  ./_build/default/test/bench/bench.exe --workdir _build/bench-work \
+  --output _build/bench-results/full.json
 ```
 
 Then the allocation pass, three iterations of each task under the shim (Linux
-and glibc only):
+and glibc only). `LD_PRELOAD` needs an absolute path: the harness's child
+processes inherit it, and those that start in another directory (`git -C`)
+cannot load a relative one:
 
 ```sh
 MONGOC_TEST_URI=mongodb://localhost:27017 taskset -c 2 \
-  env LD_PRELOAD=./_build/default/test/bench/malloc_count.so \
-  ./_build/default/test/bench/bench.exe --alloc --workdir <dir> \
-  --output lab/results/<date>-<commit>-alloc.json
+  env LD_PRELOAD=$PWD/_build/default/test/bench/malloc_count.so \
+  ./_build/default/test/bench/bench.exe --alloc --workdir _build/bench-work \
+  --output _build/bench-results/alloc.json
 ```
+
+`dune clean` removes `_build/`, these results included: record a run, or copy
+it elsewhere, first.
 
 `opam exec -- dune exec test/bench/bench.exe -- <flags>` also works.
 `opam exec -- dune build @bench` runs the full suite as well, but prints
@@ -217,8 +238,18 @@ size and shape, not byte for byte.
   minor_collections, major_collections}`, plus `malloc_calls`,
   `malloc_bytes`, `free_calls` and `live_bytes` under the shim.
 
-Recorded runs are kept in `lab/results/`, one file per run, never
-overwritten, indexed by `lab/notebook.md`.
+The harness never writes into `lab/results/`. A run worth keeping is
+recorded deliberately, once read, as three things:
+
+- `lab/results/<date>-<commit>-<name>.md`: what was run and why, its
+  provenance (machine, pinning, toolchain, libraries, server, data, the
+  commands), the data (composites and per-task tables) and its analysis;
+- the run's JSON files, gzipped beside it (`<date>-<commit>-full.json.gz`,
+  `<date>-<commit>-alloc.json.gz`);
+- one line in `lab/notebook.md` linking to the `.md` file.
+
+Results files are never overwritten: a new finding gets a new file, which
+links to the one it supersedes.
 
 ## Caveats
 
@@ -230,8 +261,9 @@ overwritten, indexed by `lab/notebook.md`.
   `malloc`ed and freed when the GC finalises them: without `--alloc`'s full
   collections, they look live at the end of a timed phase.
 - The shim counts the allocations of every thread of the process.
-- When `mongod` runs in a container on the same machine, it is not pinned and
-  may share the harness's core. For less noise, see
+- When `mongod` runs on the same machine without `--cpuset-cpus` or
+  `taskset`, it is not pinned and may share the harness's core. For less
+  noise, see
   [pyperf's system tuning](https://pyperf.readthedocs.io/en/latest/system.html)
   and current-bench's
   [hardware tuning](https://github.com/ocurrent/current-bench/blob/main/doc/hardware_tuning.md)
