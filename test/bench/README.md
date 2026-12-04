@@ -3,7 +3,8 @@
 `bench.exe` runs the tasks of MongoDB's driver benchmarking specification,
 [DriverBench](https://github.com/mongodb/specifications/blob/master/source/benchmarking/benchmarking.md),
 that the binding can express today, plus micro-benchmarks and the
-measurements that later work needs ([issue #8](https://github.com/tarides/mongoc-ocaml/issues/8)).
+measurements that later work needs
+([issue #8](https://github.com/tarides/mongoc-ocaml/issues/8)).
 Each task runs twice: through the public `Mongoc` API (`ocaml/…`), and in C
 against libbson and libmongoc (`c/…`, `bench_stubs.c`), with the same calls,
 JSON strings and options, so that the difference is the binding's own cost.
@@ -57,8 +58,10 @@ runs it):
 MONGOC_TEST_URI=mongodb://localhost:27017 opam exec -- dune build @bench-smoke
 ```
 
-On Linux, the alias runs a second pass under the malloc shim. Neither `@bench-smoke`
-nor `@bench` is part of `runtest`.
+On Linux, the alias runs a second pass under the malloc shim, with `--alloc`:
+three iterations of each task, where a task whose C heap grows in every
+iteration after the first fails. Neither `@bench-smoke` nor `@bench` is part
+of `runtest`.
 
 Full run, which takes over an hour. Build in the release profile, pin the
 harness to one performance core (on a hybrid CPU, not an efficiency core), and
@@ -97,10 +100,13 @@ Flags:
 
 - `--smoke`: one iteration of each task with N = 10 (LARGE_DOC tasks keep 10
   documents, LDJSON uses 2 files of 10 lines).
-- `--alloc`: an allocation pass, 3 iterations (1 with `--smoke`); it fails
-  unless `malloc_count.so` is preloaded. Each timed phase is preceded and
-  ended by `Gc.full_major`, so that live bytes count only what survives a full
-  collection, such as a leak. Its timings are not meaningful.
+- `--alloc`: an allocation pass, 3 iterations of each task (with `--smoke`
+  too); it fails unless `malloc_count.so` is preloaded. Each timed phase is
+  preceded and ended by `Gc.full_major`, so that live bytes count only what
+  survives a full collection, such as a leak. A task whose live bytes grow in
+  every iteration after the first fails: the first may grow the heap once (a
+  connection, a cache), a leak grows it every time. Its timings are not
+  meaningful.
 - `--tasks REGEX`: the tasks whose `side/name` matches, as an OCaml `Str`
   regular expression, where `\|` is alternation and `\(` `\)` group: for
   instance `--tasks 'ocaml/\(en\|de\)code'`.
@@ -114,17 +120,19 @@ Flags:
 ## Method
 
 The spec's: each task has an untimed set-up, and each iteration an untimed
-"before task" phase, a "do task" phase timed with `clock_gettime(CLOCK_MONOTONIC)`
-and an untimed "after task" phase, which checks the counts (documents found,
-read, inserted or written). A task loops for at least one minute of timed
-phases, then stops at 100 iterations or five minutes, whichever comes first.
-Percentiles 10, 25, 50, 75, 90, 95, 98 and 99 are taken by nearest rank
-(`i = int(N * p / 100) - 1`, 0 when negative). MB/s is the spec's dataset size
-in MB (10⁶ bytes) divided by the median time; ns/op is the median divided by
-the operations per iteration. A C task is one call from the OCaml loop, which
-performs the whole "do task" phase. Each C task runs right after the OCaml task
-of the same name, so that a drift of the machine during a run (frequency,
-temperature, other load) affects both sides of a comparison alike.
+"before task" phase, a "do task" phase timed with
+`clock_gettime(CLOCK_MONOTONIC)` and an untimed "after task" phase, which
+checks the counts (documents found, read, inserted or written). A task loops
+for at least one minute of timed phases, then stops at 100 iterations or five
+minutes, whichever comes first. Percentiles 10, 25, 50, 75, 90, 95, 98 and 99
+are taken by nearest rank (`i = int(N * p / 100) - 1`, 0 when negative). MB/s
+is the spec's dataset size in MB (10⁶ bytes) divided by the median time; ns/op
+is the median divided by the operations per iteration. A C task is one call
+from the OCaml loop, which performs the whole "do task" phase. Each C task
+runs right after the OCaml task of the same name, so that a drift of the
+machine during a run (frequency, temperature, other load) affects both sides
+of a comparison alike; a C task with no OCaml counterpart (`find_many_borrow`,
+`find_many_memcpy`) runs right after the C task it follows in the list.
 
 Each iteration also records the OCaml words allocated (minor, promoted and
 major, from `Gc.counters`: on OCaml 5, `Gc.quick_stat` only adds a domain's
@@ -153,7 +161,7 @@ baseline under the same conditions.
 | `ldjson_import_sequential` | parallel | 100 files × 5,000 lines, one unordered `insert_many` per file | 565,000,000 B in all |
 | `ldjson_export_sequential` | parallel | `find`, `as_json`, 100 files × 5,000 lines | 565,000,000 B in all |
 | `find_many_borrow_gc`, `find_many_copy`, `find_many_finalise` (OCaml) | ownership | `find_many`, reading each document in place, with `Bson.copy` + `destroy`, or with `Bson.copy` and a `Gc.finalise` that destroys it; each ends with `Gc.full_major` | 1,622 B |
-| `find_many_copy`, `find_many_memcpy` (C) | ownership | `bson_copy` + `bson_destroy`, or `malloc` + `memcpy` of `bson_get_data` + `free` | 1,622 B |
+| `find_many_borrow`, `find_many_copy`, `find_many_memcpy` (C) | ownership | `find_many`, reading each document in place, with `bson_copy` + `bson_destroy`, or with `malloc` + `memcpy` of `bson_get_data` + `free` | 1,622 B |
 | `find_one_handle_per_op` | ownership | `find_one` through a collection handle made and destroyed per operation | 1,622 B |
 | `get_major_version` | micro | 10⁶ calls: the call overhead alone | none |
 | `error_buffer` (OCaml) | micro | 10⁶ `Ctypes.make` of the 512-byte `bson_error_t` each fallible call allocates | none |
@@ -168,9 +176,15 @@ untimed. `find_one` builds its filter from JSON in each operation, on both
 sides, since JSON is the binding's only way to build a document. Each task frees
 what it allocates: documents, insert replies, cursors, collections and copies.
 
-The ownership tasks are inputs for [#10](https://github.com/tarides/mongoc-ocaml/issues/10).
-They end their timed phase with `Gc.full_major`, so that finalisers run inside
-it; `find_many_borrow_gc` is the borrowing variant with the same collection.
+The ownership tasks are inputs for
+[#10](https://github.com/tarides/mongoc-ocaml/issues/10). The OCaml
+`find_many` ones end their timed phase with `Gc.full_major`, so that
+finalisers run inside it. `find_many_borrow_gc` is the borrowing variant that
+ends with the same `Gc.full_major`: compare `find_many_copy` and
+`find_many_finalise` with it, not with `find_many`. On the C side,
+`find_many_borrow` runs the code of `find_many` right before `find_many_copy`
+and `find_many_memcpy`, so that they are compared with a control from the
+same point of the run.
 
 Not measured, because the binding cannot express them yet: run command
 (`{hello: true}`, backlog item "Commands"), Collection and Client BulkWrite
@@ -210,7 +224,9 @@ as is: `synthetic.ml` reads both from the tarballs and replaces every string
 with ASCII of the same length and every number with digits of the same count
 and BSON type, keeping keys, structure, booleans and nulls. It checks that the
 result has the source's length (TWEET 1,621 B, LDJSON line 1,130 B with its
-newline) and JSON shape, and that no source string survives.
+newline) and JSON shape, that no non-empty string value is kept, and that no
+string value of 4 bytes or more occurs in a replacement value (shorter ones,
+such as `"en"`, may occur by chance).
 `--print-synthetic` prints both. The results compare with other drivers' in
 size and shape, not byte for byte.
 

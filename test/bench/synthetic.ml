@@ -5,13 +5,16 @@
    scalar value, keeping the text otherwise byte for byte:
 
    - a string value becomes ASCII letters and digits of the same encoded length;
+
    - a number keeps its sign, digit count, decimal point and exponent, and the
-   BSON type libbson gives it (int32, int64 or double); - true, false, null,
-   keys, punctuation and whitespace are kept.
+   BSON type libbson gives it (int32, int64 or double);
+
+   - true, false, null, keys, punctuation and whitespace are kept.
 
    The generator is deterministic. [replace] checks that the result has the
-   source's length and JSON shape, and that no string value of the source
-   survives in it. *)
+   source's length and JSON shape, that no non-empty string value is kept, and
+   that no string value of 4 bytes or more occurs in a replacement value
+   (shorter ones, such as "en", may occur by chance). *)
 
 (* A linear congruential generator with a fixed seed. The state keeps 30 bits,
    so that it is the same with 31-bit and 63-bit integers. *)
