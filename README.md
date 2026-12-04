@@ -72,6 +72,7 @@ of this project's releases. To run `dune build @test-spec` or `dune build
 with the tasks and method of MongoDB's driver benchmarking specification, and
 records allocations on both sides; see its
 [README](test/bench/README.md). `dune build @bench-smoke` runs each task once
-(CI does); full runs are recorded in `lab/`. Both need the
+and, on Linux, three more times under a malloc shim, failing a task that leaks
+C memory (CI does); full runs are recorded in `lab/`. Both need the
 `test/specifications` submodule, and a server for the server tasks
 (`MONGOC_TEST_URI`, as for `@test-mongo`).

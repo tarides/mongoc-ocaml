@@ -55,7 +55,8 @@
   (run %{cc} -shared -fPIC -O2 -o %{target} malloc_count.c)))
 
 ; One iteration of each task with a tiny N, checking the counts; on Linux, a
-; second pass under the shim checks the allocation counters.
+; second pass under the shim, three iterations of each task, fails a task whose
+; live C-heap bytes grow in every iteration after the first (a leak).
 
 (rule
  (alias bench-smoke)

@@ -52,8 +52,10 @@ let invalid_json =
     [ "{"; ""; "1"; {|{"a": "abc|} ]
 
 (* The functions copy libbson's string into the OCaml heap, then free it with
-   bson_free. The first result is checked after the second call, which may reuse
-   the freed buffer: it must not have changed. *)
+   bson_free. This test checks the results: the first is checked after the
+   second call, which may reuse the freed buffer, so it must not have changed.
+   It cannot see a leak; the benchmarks' allocation pass (test/bench, --alloc)
+   fails if the strings leak again. *)
 let as_extended_json =
   let json = {|{"a": 1, "b": "x", "c": 2.5, "d": [true, null]}|} in
   let check name f expected =

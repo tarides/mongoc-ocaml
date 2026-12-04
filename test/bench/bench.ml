@@ -18,8 +18,8 @@ let spec =
       ("--smoke", Arg.Set smoke, " One iteration of each task with N = 10");
       ( "--alloc",
         Arg.Set alloc,
-        " Allocation pass: 3 iterations (1 with --smoke) under malloc_count.so"
-      );
+        " Allocation pass: 3 iterations under malloc_count.so; a task fails if \
+         the C heap grows in every iteration after the first" );
       ( "--tasks",
         Arg.Set_string tasks,
         "REGEX Run the tasks whose side/name (e.g. ocaml/encode_flat) matches \
@@ -106,6 +106,17 @@ let with_workdir f =
   Sys.mkdir dir 0o700;
   Fun.protect ~finally:(fun () -> Env.remove dir) (fun () -> f dir)
 
+(* Under --alloc, whether the C heap grew in every iteration after the first: a
+   leak. The first iteration may grow it once (a connection, a cache). *)
+let grows (samples : Loop.sample list) =
+  match samples with
+  | _ :: (_ :: _ as rest) ->
+      List.for_all
+        (fun (s : Loop.sample) ->
+          match s.malloc with Some m -> m.live_bytes > 0. | None -> false)
+        rest
+  | _ -> false
+
 let run_task (task : Loop.task) policy =
   say "%s ..." (Loop.id task);
   let load_before = Provenance.load_average () in
@@ -114,6 +125,17 @@ let run_task (task : Loop.task) policy =
     Fun.protect ~finally:teardown (fun () ->
         Loop.measure ~full_gc:!alloc policy phases)
   in
+  if !alloc && grows samples then
+    failwith
+      (Printf.sprintf
+         "the C heap grows in every iteration after the first (live bytes: %s)"
+         (String.concat ", "
+            (List.map
+               (fun (s : Loop.sample) ->
+                 match s.malloc with
+                 | Some m -> Printf.sprintf "%.0f" m.live_bytes
+                 | None -> "-")
+               samples)));
   let load = (load_before, Provenance.load_average ()) in
   let r = { Results.task; samples; load } in
   say "%s: %d iterations, median %.3f s%s%s" (Loop.id task)
@@ -161,7 +183,7 @@ let main () =
   let data = Datasets.load () in
   let sizes = if !smoke then Env.smoke else Env.full in
   let policy =
-    if !smoke then Loop.Fixed 1 else if !alloc then Loop.Fixed 3 else Loop.Spec
+    if !alloc then Loop.Fixed 3 else if !smoke then Loop.Fixed 1 else Loop.Spec
   in
   let shim = Lazy.force Loop.shim in
   if !alloc && not shim then
@@ -184,6 +206,8 @@ let main () =
   let with_server f =
     if Result.is_ok availability then with_server f else f None
   in
+  (* Fails now, not after an hour of tasks, if the results cannot be written. *)
+  if !output <> "" && not !list then Out_channel.with_open_bin !output ignore;
   with_workdir @@ fun dir ->
   with_server @@ fun server ->
   let env = Env.make ~sizes ~data ~server ~workdir:dir in
@@ -213,7 +237,12 @@ let main () =
         (fun (results, failed) task ->
           match run_task task policy with
           | r -> (r :: results, failed)
-          | exception (Failure m | Invalid_argument m | Sys_error m) ->
+          | exception e ->
+              let m =
+                match e with
+                | Failure m | Invalid_argument m | Sys_error m -> m
+                | e -> Printexc.to_string e
+              in
               say "%s FAILED: %s" (Loop.id task) m;
               (results, Loop.id task :: failed))
         ([], []) runnable
@@ -240,7 +269,7 @@ let () =
   let code =
     Fun.protect ~finally:Mongoc.cleanup (fun () ->
         try main ()
-        with Failure m ->
+        with Failure m | Sys_error m ->
           prerr_endline m;
           1)
   in
