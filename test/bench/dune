@@ -60,6 +60,8 @@
 
 (rule
  (alias bench-smoke)
+ (enabled_if
+  (<> %{system} linux))
  (deps
   (universe)
   (source_tree ../specifications/source/benchmarking/data))
@@ -74,12 +76,14 @@
   (universe)
   (source_tree ../specifications/source/benchmarking/data)
   malloc_count.so)
- ; An absolute path: processes that the harness's children start in another
- ; directory (git -C runs its own) inherit LD_PRELOAD, and ./malloc_count.so
- ; does not resolve there.
  (action
-  (system
-   "LD_PRELOAD=\"$PWD/malloc_count.so\" %{exe:bench.exe} --smoke --alloc")))
+  (progn
+   (run %{exe:bench.exe} --smoke)
+   ; An absolute path: processes that the harness's children start in another
+   ; directory (git -C runs its own) inherit LD_PRELOAD, and ./malloc_count.so
+   ; does not resolve there.
+   (system
+    "LD_PRELOAD=\"$PWD/malloc_count.so\" %{exe:bench.exe} --smoke --alloc"))))
 
 ; The full suite, which takes over an hour. Its output appears when it ends:
 ; dune exec test/bench/bench.exe shows progress (see README.md).
