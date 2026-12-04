@@ -1,11 +1,12 @@
 (* The spec files of the test/specifications submodule, and the cases where
    libmongoc or libbson deviate from them. *)
 
-(* From the directories of test/spec and test/server, where their rules run, or
-   from the root, where dune exec runs. *)
+(* From the root, where dune exec and the benchmark commands run, the submodule
+   itself; otherwise, from the directories of test/spec, test/server and
+   test/bench, where their rules run, ../specifications. *)
 let source =
-  let paths = [ "../specifications/source"; "test/specifications/source" ] in
-  Option.value ~default:(List.hd paths) (List.find_opt Sys.file_exists paths)
+  if Sys.file_exists "test/specifications" then "test/specifications/source"
+  else "../specifications/source"
 
 let directory path =
   let d = Filename.concat source path in
