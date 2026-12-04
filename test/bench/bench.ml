@@ -117,6 +117,14 @@ let grows (samples : Loop.sample list) =
         rest
   | _ -> false
 
+(* Ctrl-C raises Sys.Break. When it comes during a [~finally] (a teardown, the
+   database drop), Fun.protect wraps it in Fun.Finally_raised, once per
+   enclosing [~finally]. *)
+let rec is_break = function
+  | Sys.Break -> true
+  | Fun.Finally_raised e -> is_break e
+  | _ -> false
+
 let run_task (task : Loop.task) policy =
   say "%s ..." (Loop.id task);
   let load_before = Provenance.load_average () in
@@ -247,7 +255,7 @@ let main () =
         (fun (results, failed) task ->
           match run_task task policy with
           | r -> (r :: results, failed)
-          | exception Sys.Break -> raise Sys.Break
+          | exception e when is_break e -> raise Sys.Break
           | exception e ->
               let m =
                 match e with
@@ -276,18 +284,20 @@ let () =
     print_endline (Datasets.synthetic_ldjson_line ());
     exit 0);
   (* Ctrl-C raises Sys.Break, so that the finalisers remove the work directory
-     and drop the database. *)
+     and drop the database. The handler is outside Fun.protect, so that it also
+     catches a Ctrl-C during Mongoc.init or Mongoc.cleanup. *)
   Sys.catch_break true;
-  Stubs.clock_init ();
-  Mongoc.init ();
   let code =
-    Fun.protect ~finally:Mongoc.cleanup (fun () ->
-        try main () with
-        | Failure m | Sys_error m ->
-            prerr_endline m;
-            1
-        | Sys.Break ->
-            prerr_endline "interrupted";
-            130)
+    try
+      Stubs.clock_init ();
+      Mongoc.init ();
+      Fun.protect ~finally:Mongoc.cleanup main
+    with
+    | Failure m | Sys_error m ->
+        prerr_endline m;
+        1
+    | e when is_break e ->
+        prerr_endline "interrupted";
+        130
   in
   exit code

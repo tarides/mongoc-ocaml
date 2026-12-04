@@ -135,8 +135,9 @@ let per_op r f =
   total /. float_of_int (List.length r.samples) /. float_of_int r.task.ops
 
 let summary results =
-  Printf.printf "\n%-34s %5s %10s %12s %10s %10s %10s %10s\n" "task" "iter"
-    "MB/s" "ns/op" "minor w/op" "major w/op" "malloc/op" "live B/op";
+  Printf.printf "\n%-34s %5s %10s %12s %10s %13s %10s %10s %11s %10s\n" "task"
+    "iter" "MB/s" "ns/op" "minor w/op" "promoted w/op" "major w/op" "malloc/op"
+    "malloc B/op" "live B/op";
   List.iter
     (fun r ->
       let malloc f =
@@ -147,13 +148,16 @@ let summary results =
               (per_op r (fun s ->
                    match s.malloc with Some m -> f m | None -> 0.))
       in
-      Printf.printf "%-34s %5d %10s %12.1f %10.2f %10.2f %10s %10s\n"
+      Printf.printf
+        "%-34s %5d %10s %12.1f %10.2f %13.2f %10.2f %10s %11s %10s\n"
         (id r.task) (List.length r.samples)
         (match mb_s r with Some x -> Printf.sprintf "%.2f" x | None -> "-")
         (ns_per_op r)
         (per_op r (fun s -> s.minor_words))
+        (per_op r (fun s -> s.promoted_words))
         (per_op r (fun s -> s.major_words))
         (malloc (fun m -> m.calls))
+        (malloc (fun m -> m.bytes))
         (malloc (fun m -> m.live_bytes)))
     results;
   List.iter

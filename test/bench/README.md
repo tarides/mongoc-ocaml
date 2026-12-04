@@ -45,9 +45,10 @@ taskset -c 8-15 <mongodb>/bin/mongod --dbpath <dir>
 ```
 
 The recorded baseline ran this way on a 32-core AMD EPYC 7502P: `mongod` on
-CPUs 8-15, the harness on CPU 4 (`taskset -c 4` in the commands below), so
-that the two share no core and no L3 cache (`lscpu -e` lists each CPU's L3
-group).
+CPUs 8-15, the harness on CPU 4 (replace `taskset -c 2` with `taskset -c 4`
+in the commands below), so that the two share no core and no L3 cache: there,
+CPUs 8-15 are two L3 groups of four cores, and CPU 4 is in a third
+(`lscpu -e` lists each CPU's L3 group).
 
 The smoke run, with one iteration per task, does not need the raised limit.
 
@@ -237,6 +238,12 @@ such as `"en"`, may occur by chance).
 size and shape, not byte for byte.
 
 ## Results
+
+At the end of a run, the harness prints a summary: for each task, its
+iterations, MB/s and ns/op, then per operation, averaged over the iterations,
+the minor, promoted and major words and, under the shim, the `malloc` calls,
+the bytes requested and the live bytes (`-` without the shim); then the
+composites.
 
 `--output` writes a JSON object:
 

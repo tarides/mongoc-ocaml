@@ -9,7 +9,7 @@ opam exec -- dune build @all         # Build everything
 opam exec -- dune runtest            # Server-free tests
 opam exec -- dune build @test-spec   # Spec tests without a server
 MONGOC_TEST_URI=mongodb://localhost:27017 opam exec -- dune build @test-mongo  # Server tests and the cram test
-MONGOC_TEST_URI=mongodb://localhost:27017 opam exec -- dune build @bench-smoke # Each benchmark task once, N = 10
+MONGOC_TEST_URI=mongodb://localhost:27017 opam exec -- dune build @bench-smoke # Each task once (N = 10), then on Linux 3 times under the malloc shim, failing on a C leak
 opam exec -- dune exec test/bench/bench.exe -- --help                          # Full benchmark runs: see test/bench/README.md
 opam exec -- dune exec bin/omong.exe # Run the CLI tool
 opam exec -- dune fmt                # Auto-format (ocamlformat 0.27.0)
