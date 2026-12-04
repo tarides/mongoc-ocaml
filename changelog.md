@@ -2,6 +2,38 @@
 
 Completed backlog items, most recent first.
 
+## 2026-12-04 — Benchmark harness
+
+A benchmark harness in `test/bench/`, measuring the binding against the same
+operations written in C
+([issue #8](https://github.com/tarides/mongoc-ocaml/issues/8),
+[PR #17](https://github.com/tarides/mongoc-ocaml/pull/17)). As decided in #8,
+`Bson.as_canonical_extended_json` and `as_relaxed_extended_json` (and so
+`as_json`) now free the string libbson returns, which leaked on every call
+(finding 1 of #9), so the decode and export tasks run at full length, and
+`Bson.copy` binds `bson_copy`; both have unit tests. `bench.exe` runs the DriverBench tasks the binding can express (BSON
+encode and canonical and relaxed decode of FLAT, DEEP and FULL, `find_one`,
+`find_many`, `insert_one` and `insert_many` of SMALL and LARGE, sequential
+LDJSON import and export), inputs for #10 (copying or finalising each cursor
+document, a collection handle per operation) and micro-benchmarks (call
+overhead, the error buffer, `new_from_json` and `as_json` on a small
+document). Each task runs through `Mongoc` and, call for call, in C
+(`bench_stubs.c`), with the spec's loop, nearest-rank percentiles and scoring
+sizes, OCaml GC counters per iteration, and C-heap counters under an
+`LD_PRELOAD` malloc shim. `dune build @bench-smoke` runs each task once with
+N = 10 and checks every count; CI runs it on Ubuntu against the server (and
+under the shim) and on macOS without one, where the server tasks are listed as
+skipped. Neither it nor `@bench` is part of `runtest`. The tarballs are read
+from the `test/specifications` submodule at run time, so building does not
+need it; TWEET and the LDJSON line, both taken from a real tweet, are replaced by synthetic
+documents of the same shape and length. Each run records its provenance
+(machine, pinning, build, libraries, server, data, binding commit; never a host
+name or a path). The first numbers, from a 32-core AMD EPYC 7502P with
+libmongoc 2.2.2 and MongoDB 8.0.38, are in
+`lab/results/2026-12-04-7753021-baseline.md`, indexed by `lab/notebook.md`:
+BSONBench 133.09 MB/s against 137.91 for C (0.965), SingleBench 48.46 against
+48.58 (0.998).
+
 ## 2026-12-02 — Unit test harness against MongoDB
 
 Tests of the `Mongoc` modules in three tiers, with alcotest
